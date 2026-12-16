@@ -17,6 +17,7 @@ import { useLanguage } from '@skl/shared/i18n/I18nProvider';
 import { useDrawerKeys } from '@skl/shared/navigation/drawerKeys';
 import { openDrawerKey } from '@skl/shared/navigation/openDrawerKey';
 import { useTheme } from '@skl/shared/theme';
+import { GRADEBOOK_ROUTE } from '../../gradebook/routes';
 import { ClassCard } from '../components/ClassCard';
 
 export interface MyClassesRouteParams {
@@ -99,7 +100,7 @@ export function MyClassesScreen() {
                   item={c}
                   onOpen={() => openClass(c.classId)}
                   onAttendance={withClass('attendance', c.classId)}
-                  onGradebook={withClass('gradebook', c.classId)}
+                  onGradebook={() => navigation.navigate(GRADEBOOK_ROUTE.classes, { classId: c.classId })}
                 />
               ))}
             </View>

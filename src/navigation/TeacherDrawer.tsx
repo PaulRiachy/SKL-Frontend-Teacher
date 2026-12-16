@@ -4,7 +4,8 @@
 // The prototype's "Inbox & announcements" is split into Messages and School news, and Notifications is its own key.
 // `attendance` (C30) is not in the CMS sidebar: Home's tile and the class actions open it. #50 Roll call is a
 // detail of both the `attendance` and `classes` stacks (back returns to where it was opened).
-// #49 Class detail sits in the classes stack; #33 Profile is the Settings identity card for teachers (spec #33).
+// #49 Class detail sits in the classes stack; #51 Gradebook and #54 Assessment detail sit in the classes and
+// gradebook stacks (C31: the gradebook root is the class picker); #33 Profile is the Settings identity card for teachers (spec #33).
 import {
   CHAT_ROUTE,
   CLASS_DETAIL_ROUTE,
@@ -27,6 +28,10 @@ import { ROLL_CALL_ROUTE } from '../features/attendance/routes';
 import { RollCallScreen } from '../features/attendance/screens/RollCallScreen';
 import { TodayClassesScreen } from '../features/attendance/screens/TodayClassesScreen';
 import { ClassDetailScreen } from '../features/classes/screens/ClassDetailScreen';
+import { ASSESSMENT_ROUTE, GRADEBOOK_ROUTE } from '../features/gradebook/routes';
+import { AssessmentDetailScreen } from '../features/gradebook/screens/AssessmentDetailScreen';
+import { ClassGradebookScreen } from '../features/gradebook/screens/ClassGradebookScreen';
+import { GradebookPickerScreen } from '../features/gradebook/screens/GradebookPickerScreen';
 import { MyClassesScreen } from '../features/classes/screens/MyClassesScreen';
 
 export const TEACHER_DRAWER_KEYS = [
@@ -60,8 +65,20 @@ export type TeacherDrawerKey = (typeof TEACHER_DRAWER_KEYS)[number];
 
 const BUILT: Partial<Record<TeacherDrawerKey, RoleDrawerScreen>> = {
   home: TeacherHomeScreen,
-  classes: { root: MyClassesScreen, details: { [CLASS_DETAIL_ROUTE]: ClassDetailScreen, [ROLL_CALL_ROUTE.classes]: RollCallScreen } },
+  classes: {
+    root: MyClassesScreen,
+    details: {
+      [CLASS_DETAIL_ROUTE]: ClassDetailScreen,
+      [ROLL_CALL_ROUTE.classes]: RollCallScreen,
+      [GRADEBOOK_ROUTE.classes]: ClassGradebookScreen,
+      [ASSESSMENT_ROUTE.classes]: AssessmentDetailScreen,
+    },
+  },
   attendance: { root: TodayClassesScreen, details: { [ROLL_CALL_ROUTE.attendance]: RollCallScreen } },
+  gradebook: {
+    root: GradebookPickerScreen,
+    details: { [GRADEBOOK_ROUTE.gradebook]: ClassGradebookScreen, [ASSESSMENT_ROUTE.gradebook]: AssessmentDetailScreen },
+  },
   timetable: TimetableScreen,
   calendar: CalendarScreen,
   notifications: NotificationsScreen,
