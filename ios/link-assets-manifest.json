@@ -1,0 +1,49 @@
+{
+  "migIndex": 1,
+  "data": [
+    {
+      "path": "../SKL-Frontend-Shared/assets/fonts/IBMPlexSansArabic-Bold.ttf",
+      "sha1": "99ed7ed0894f55292a35175d540ee257054fad46"
+    },
+    {
+      "path": "../SKL-Frontend-Shared/assets/fonts/IBMPlexSansArabic-Medium.ttf",
+      "sha1": "eb187a5eadacbab04e4e866c4e1071100ddc1198"
+    },
+    {
+      "path": "../SKL-Frontend-Shared/assets/fonts/IBMPlexSansArabic-Regular.ttf",
+      "sha1": "5f78082af7065796dc6aed48780336e08031ef03"
+    },
+    {
+      "path": "../SKL-Frontend-Shared/assets/fonts/IBMPlexSansArabic-SemiBold.ttf",
+      "sha1": "b5b6771896d7ce879fd34af44722d70866ab0cb8"
+    },
+    {
+      "path": "../SKL-Frontend-Shared/assets/fonts/OFL-IBMPlexSansArabic.txt",
+      "sha1": "0ae1afdcc6d9bc8ed3195c89cbcba5fcd3dda1db"
+    },
+    {
+      "path": "../SKL-Frontend-Shared/assets/fonts/OFL-PlusJakartaSans.txt",
+      "sha1": "06a13446af986261b9604de9c012035fd95b193d"
+    },
+    {
+      "path": "../SKL-Frontend-Shared/assets/fonts/PlusJakartaSans-Bold.ttf",
+      "sha1": "725f9514c93b5356230588f805f771d2c8381487"
+    },
+    {
+      "path": "../SKL-Frontend-Shared/assets/fonts/PlusJakartaSans-ExtraBold.ttf",
+      "sha1": "8cb31628fea4d444bdc278b04a28bebee5970ce1"
+    },
+    {
+      "path": "../SKL-Frontend-Shared/assets/fonts/PlusJakartaSans-Medium.ttf",
+      "sha1": "a76cf945a2ffeff98027dfd401b656c6273bff46"
+    },
+    {
+      "path": "../SKL-Frontend-Shared/assets/fonts/PlusJakartaSans-Regular.ttf",
+      "sha1": "39007600414c4de958463f14eb3f59d775621303"
+    },
+    {
+      "path": "../SKL-Frontend-Shared/assets/fonts/PlusJakartaSans-SemiBold.ttf",
+      "sha1": "24953bebc61acd5caa5be521dd319772444f8b24"
+    }
+  ]
+}

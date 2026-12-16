@@ -1,0 +1,10 @@
+{
+  // Detox flows (C09): their own project, because Detox's typings bring Node/DOM globals that clash with
+  // React Native's (fetch, AbortSignal). `npm run typecheck` checks both projects.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["jest", "node"]
+  },
+  "include": ["./**/*.ts"],
+  "exclude": []
+}
