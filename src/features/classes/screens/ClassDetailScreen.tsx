@@ -23,6 +23,7 @@ import { useDrawerKeys } from '@skl/shared/navigation/drawerKeys';
 import { openDrawerKey } from '@skl/shared/navigation/openDrawerKey';
 import { useTheme } from '@skl/shared/theme';
 import { formatAverage, formatNumber } from '@skl/shared/utils/format';
+import { ROLL_CALL_ROUTE } from '../../attendance/routes';
 import { StudentSheet } from '../components/StudentSheet';
 import { attendanceBadge } from '../components/attendanceBadge';
 
@@ -61,7 +62,10 @@ export function ClassDetailScreen() {
   }));
   const runAction = (key: string) => {
     const a = ACTIONS.find(x => x.key === key);
-    if (a && classId) {
+    if (a?.key === 'attendance' && classId) {
+      // #50 sits in this stack too: back returns to the class (C30).
+      navigation.navigate(ROLL_CALL_ROUTE.classes, { classId });
+    } else if (a && classId) {
       openDrawerKey(navigation, a.target, { classId, ...a.params });
     }
   };
