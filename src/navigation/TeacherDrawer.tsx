@@ -34,6 +34,9 @@ import {
   HOMEWORK_DETAIL_ROUTE,
   HOMEWORK_ROUTE,
 } from '../features/homework/routes';
+import { MATERIALS_ROUTE } from '../features/materials/routes';
+import { ClassMaterialsScreen } from '../features/materials/screens/ClassMaterialsScreen';
+import { MaterialsPickerScreen } from '../features/materials/screens/MaterialsPickerScreen';
 import { ClassHomeworkScreen } from '../features/homework/screens/ClassHomeworkScreen';
 import { HomeworkDetailScreen } from '../features/homework/screens/HomeworkDetailScreen';
 import { HomeworkPickerScreen } from '../features/homework/screens/HomeworkPickerScreen';
@@ -100,6 +103,7 @@ const BUILT: Partial<Record<TeacherDrawerKey, RoleDrawerScreen>> = {
       [HOMEWORK_ROUTE.classes]: ClassHomeworkScreen,
       [HOMEWORK_DETAIL_ROUTE.classes]: HomeworkDetailScreen,
       [AGENDA_ROUTE.classes]: ClassAgendaScreen,
+      [MATERIALS_ROUTE.classes]: ClassMaterialsScreen,
       [viewerRouteFor('classes')]: MaterialViewerScreen,
     },
   },
@@ -132,6 +136,13 @@ const BUILT: Partial<Record<TeacherDrawerKey, RoleDrawerScreen>> = {
   agenda: {
     root: AgendaPickerScreen,
     details: { [AGENDA_ROUTE.agenda]: ClassAgendaScreen },
+  },
+  materials: {
+    root: MaterialsPickerScreen,
+    details: {
+      [MATERIALS_ROUTE.materials]: ClassMaterialsScreen,
+      [viewerRouteFor('materials')]: MaterialViewerScreen,
+    },
   },
   lessonLog: LessonLogScreen,
   timetable: TimetableScreen,

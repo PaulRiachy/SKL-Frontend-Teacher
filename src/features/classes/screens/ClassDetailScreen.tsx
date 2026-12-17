@@ -42,6 +42,7 @@ import { ROLL_CALL_ROUTE } from '../../attendance/routes';
 import { GRADEBOOK_ROUTE } from '../../gradebook/routes';
 import { AGENDA_ROUTE } from '../../agenda/routes';
 import { HOMEWORK_ROUTE } from '../../homework/routes';
+import { MATERIALS_ROUTE } from '../../materials/routes';
 import { REPORT_CARDS_ROUTE } from '../../reportCards/routes';
 import { StudentSheet } from '../components/StudentSheet';
 import { attendanceBadge } from '../components/attendanceBadge';
@@ -70,6 +71,7 @@ const ACTIONS: {
     target: 'conduct',
     params: { compose: true },
   },
+  { key: 'materials', icon: 'folder', target: 'materials' },
   { key: 'reportCards', icon: 'file-text', target: 'reportCards' },
   { key: 'announce', icon: 'megaphone', target: 'announce' },
 ];
@@ -115,6 +117,9 @@ export function ClassDetailScreen() {
     } else if (a?.key === 'agenda' && classId) {
       // #62 sits in this stack too: back returns to the class (C34).
       navigation.navigate(AGENDA_ROUTE.classes, { classId });
+    } else if (a?.key === 'materials' && classId) {
+      // #27 sits in this stack too: back returns to the class (C35).
+      navigation.navigate(MATERIALS_ROUTE.classes, { classId });
     } else if (a?.key === 'reportCards' && classId) {
       // #56 sits in this stack too: back returns to the class (C32).
       navigation.navigate(REPORT_CARDS_ROUTE.classes, { classId });

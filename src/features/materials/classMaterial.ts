@@ -1,0 +1,41 @@
+// A teacher's class material as the student-side `MaterialItem` (C35), so the shared MaterialRow, LinkSheet and
+// viewer helpers work as they are. `isNew` is false: "new" is per viewer and a teacher has none.
+import type { ClassMaterial, MaterialItem } from '@skl/shared/api/types/materials';
+
+export function toMaterialItem(m: ClassMaterial): MaterialItem {
+  return {
+    materialId: m.id,
+    fileId: m.fileId,
+    title: m.title,
+    kind: m.kind,
+    category: null,
+    contentType: null,
+    sizeBytes: null,
+    pages: null,
+    durationSec: null,
+    url: m.url,
+    isNew: false,
+  };
+}
+
+export interface LessonShelf {
+  key: string;
+  date: string | null;
+  period: number | null;
+  items: ClassMaterial[];
+}
+
+/** Lesson materials grouped by day and period, newest first (the server sends them in that order). */
+export function groupByLesson(items: ClassMaterial[]): LessonShelf[] {
+  const shelves: LessonShelf[] = [];
+  for (const m of items.filter(x => x.section === 'lesson')) {
+    const key = `${m.date ?? ''}|${m.period ?? 0}`;
+    const shelf = shelves.find(s => s.key === key);
+    if (shelf) {
+      shelf.items.push(m);
+    } else {
+      shelves.push({ key, date: m.date, period: m.period, items: [m] });
+    }
+  }
+  return shelves;
+}

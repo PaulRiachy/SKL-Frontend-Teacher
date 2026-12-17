@@ -100,8 +100,6 @@ async function type(id: string, text: string) {
       .props.onChangeText(text);
   });
 }
-renderer!.root.findAllByType(TextInput).find(i => i.props.testID === id)!.props
-  .value;
 async function signIn(email: string) {
   await act(async () => {
     renderer = ReactTestRenderer.create(
