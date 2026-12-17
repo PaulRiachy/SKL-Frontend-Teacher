@@ -99,9 +99,9 @@ it('Home → a class of today opens Class detail with stats, actions and the ros
     all('classDetail.actions').find(n => typeof n.props.onLayout === 'function')!.props.onLayout({ nativeEvent: { layout: { width: 360, height: 200, x: 0, y: 0 } } });
   });
   await waitFor(() => expect(has('classDetail.actions.tile.gradebook')).toBe(true));
-  // Roll call has its key since C30; announcements (C36) not yet: that action stays hidden.
+  // Roll call has its key since C30; "Announce" opens School news with the sheet since C36.
   expect(has('classDetail.actions.tile.attendance')).toBe(true);
-  expect(has('classDetail.actions.tile.announce')).toBe(false);
+  expect(has('classDetail.actions.tile.announce')).toBe(true);
   expect(textsOf('classDetail.roster.stu-9b04')).toContain('Absent');
   expect(textsOf('classDetail.roster.stu-1041')).toContain('Omar Haddad');
 

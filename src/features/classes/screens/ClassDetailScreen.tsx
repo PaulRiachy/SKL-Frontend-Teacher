@@ -73,7 +73,7 @@ const ACTIONS: {
   },
   { key: 'materials', icon: 'folder', target: 'materials' },
   { key: 'reportCards', icon: 'file-text', target: 'reportCards' },
-  { key: 'announce', icon: 'megaphone', target: 'announce' },
+  { key: 'announce', icon: 'megaphone', target: 'news', params: { compose: true } },
 ];
 
 export function ClassDetailScreen() {

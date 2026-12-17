@@ -36,6 +36,7 @@ import {
 } from '../features/homework/routes';
 import { MATERIALS_ROUTE } from '../features/materials/routes';
 import { ClassMaterialsScreen } from '../features/materials/screens/ClassMaterialsScreen';
+import { TeacherConductScreen } from '../features/conduct/screens/TeacherConductScreen';
 import { MaterialsPickerScreen } from '../features/materials/screens/MaterialsPickerScreen';
 import { ClassHomeworkScreen } from '../features/homework/screens/ClassHomeworkScreen';
 import { HomeworkDetailScreen } from '../features/homework/screens/HomeworkDetailScreen';
@@ -145,6 +146,7 @@ const BUILT: Partial<Record<TeacherDrawerKey, RoleDrawerScreen>> = {
     },
   },
   lessonLog: LessonLogScreen,
+  conduct: TeacherConductScreen,
   timetable: TimetableScreen,
   calendar: CalendarScreen,
   notifications: NotificationsScreen,

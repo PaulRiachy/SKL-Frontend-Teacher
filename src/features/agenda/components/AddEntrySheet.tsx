@@ -2,13 +2,15 @@
 // (period, topic, what was covered), homework (title + due date), a note for parents, and "Notify parents".
 // It calls only the endpoints for the parts that are filled in (spec #75): `lessonLog.save` (#78), `homework.create`
 // (#33) and `agenda.addNote` (#75), one after the other. A part that went through is not sent again on a retry.
-// The prototype's student remark is a conduct note: it arrives with C36 (conduct endpoints).
+// The prototype's student remark is a conduct note (C36): a student, Positive or Concern, and the text; it goes
+// to `conduct.create` (#89) and is parent-notified when "Notify parents" is on or the tone is Concern.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { errorMessageKey } from '@skl/shared/api/errors';
 import type { ClassAgendaEntry } from '@skl/shared/api/types/agenda';
 import { AGENDA_NOTE_MAX } from '@skl/shared/api/types/agenda';
+import { CONDUCT_TEXT_MAX } from '@skl/shared/api/types/conduct';
 import { HOMEWORK_TITLE_MAX } from '@skl/shared/api/types/homework';
 import {
   LESSON_CHAPTER_MAX,
@@ -19,14 +21,16 @@ import { SelectField } from '@skl/shared/components/inputs/SelectField';
 import { BottomSheet } from '@skl/shared/components/overlays/BottomSheet';
 import { useToast } from '@skl/shared/components/overlays/Toast';
 import { Button } from '@skl/shared/components/primitives/Button';
-import { FilterChips } from '@skl/shared/components/primitives/FilterChips';
+import { SegmentedControl } from '@skl/shared/components/primitives/SegmentedControl';
 import { Text } from '@skl/shared/components/primitives/Text';
 import { TextArea } from '@skl/shared/components/primitives/TextArea';
 import { TextField } from '@skl/shared/components/primitives/TextField';
 import { Toggle } from '@skl/shared/components/primitives/Toggle';
 import { useAddAgendaNote } from '@skl/shared/features/agenda/teacherApi';
+import { useCreateConductNote } from '@skl/shared/features/conduct/api';
 import { useCreateHomework } from '@skl/shared/features/homework/api';
 import { useSaveLesson } from '@skl/shared/features/lessonLog/api';
+import { useClassDetail } from '@skl/shared/features/teacherClasses/api';
 import { useNow } from '@skl/shared/hooks/useNow';
 import { useLanguage } from '@skl/shared/i18n/I18nProvider';
 import { isoLTR } from '@skl/shared/i18n/isoLTR';
@@ -34,7 +38,6 @@ import { useTheme } from '@skl/shared/theme';
 import { beirutDay, formatDay } from '@skl/shared/utils/dates';
 import { haptics } from '@skl/shared/utils/haptics';
 import { nextSchoolDays } from '../../homework/components/NewHomeworkSheet';
-import { useRecentChapters } from './useRecentChapters';
 
 const DUE_CHOICES = 10;
 /** The second offered day is chosen first (prototype `agAdd`). */
@@ -55,7 +58,8 @@ export interface AddEntrySheetProps {
   onClose: () => void;
 }
 
-type Part = 'lesson' | 'homework' | 'note';
+type Part = 'lesson' | 'homework' | 'note' | 'remark';
+type Tone = 'positive' | 'concern';
 
 export function AddEntrySheet({
   visible,
@@ -75,7 +79,8 @@ export function AddEntrySheet({
   const saveLesson = useSaveLesson();
   const createHomework = useCreateHomework();
   const addNote = useAddAgendaNote(classId);
-  const chapters = useRecentChapters(classId, visible);
+  const createConduct = useCreateConductNote();
+  const roster = useClassDetail(visible ? classId : undefined);
   const dueDays = useMemo(() => nextSchoolDays(now, DUE_CHOICES), [now]);
 
   const lessons = useMemo(
@@ -89,6 +94,9 @@ export function AddEntrySheet({
   const [due, setDue] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [notify, setNotify] = useState(true);
+  const [remarkStudent, setRemarkStudent] = useState<string | null>(null);
+  const [tone, setTone] = useState<Tone>('positive');
+  const [remark, setRemark] = useState('');
   const [busy, setBusy] = useState(false);
   const done = useRef(new Set<Part>());
 
@@ -109,6 +117,9 @@ export function AddEntrySheet({
       setDue(dueDays[DEFAULT_DUE_INDEX] ?? null);
       setNote('');
       setNotify(true);
+      setRemarkStudent(null);
+      setTone('positive');
+      setRemark('');
       done.current = new Set();
     }
   }, [visible, lessons, period, dueDays]);
@@ -128,7 +139,13 @@ export function AddEntrySheet({
     const wantLesson = !!periodKey && !!topic.trim();
     const wantHomework = !!hwTitle.trim() && !!due;
     const wantNote = !!note.trim();
-    if (!wantLesson && !wantHomework && !wantNote) {
+    const wantRemark = !!remarkStudent && !!remark.trim();
+    if (remarkStudent && !remark.trim()) {
+      haptics.error();
+      toast.show({ tone: 'error', message: t('classAgenda.addSheet.needRemark') });
+      return;
+    }
+    if (!wantLesson && !wantHomework && !wantNote && !wantRemark) {
       haptics.error();
       toast.show({ tone: 'error', message: t('classAgenda.addSheet.empty') });
       return;
@@ -162,6 +179,17 @@ export function AddEntrySheet({
           notifyParents: notify,
         });
         done.current.add('note');
+      }
+      if (wantRemark && remarkStudent && !done.current.has('remark')) {
+        // The prototype files it as Participation (positive) or Behaviour (concern).
+        await createConduct.mutateAsync({
+          studentId: remarkStudent,
+          type: tone,
+          category: tone === 'positive' ? 'Participation' : 'Behaviour',
+          text: remark.trim(),
+          notifyParent: notify || tone !== 'positive',
+        });
+        done.current.add('remark');
       }
       haptics.light();
       toast.show({
@@ -230,15 +258,6 @@ export function AddEntrySheet({
               maxLength={LESSON_CHAPTER_MAX}
               testID="addEntry.topic"
             />
-            {chapters.length > 0 ? (
-              <FilterChips
-                options={chapters.map(c => ({ key: c, label: c }))}
-                value=""
-                onChange={setTopic}
-                accessibilityLabel={t('classAgenda.addSheet.topic')}
-                testID="addEntry.chapters"
-              />
-            ) : null}
             <TextArea
               label={t('classAgenda.addSheet.covered')}
               value={covered}
@@ -291,6 +310,42 @@ export function AddEntrySheet({
           maxLength={AGENDA_NOTE_MAX}
           testID="addEntry.note"
         />
+        <Text variant="overline" color="textMuted" accessibilityRole="header">
+          {t('classAgenda.addSheet.remark')}
+        </Text>
+        <SelectField
+          label={t('classAgenda.addSheet.remarkStudent')}
+          options={[
+            { key: '', label: t('classAgenda.addSheet.remarkNone') },
+            ...(roster.data?.students ?? []).map(s => ({ key: s.studentId, label: s.fullName })),
+          ]}
+          value={remarkStudent ?? ''}
+          onChange={k => setRemarkStudent(k || null)}
+          testID="addEntry.remarkStudent"
+        />
+        {remarkStudent ? (
+          <>
+            <SegmentedControl
+              kind="radio"
+              segments={[
+                { key: 'positive', label: t('classAgenda.addSheet.tonePositive') },
+                { key: 'concern', label: t('classAgenda.addSheet.toneConcern') },
+              ]}
+              value={tone}
+              onChange={setTone}
+              accessibilityLabel={t('classAgenda.addSheet.remark')}
+              testID="addEntry.remarkTone"
+            />
+            <TextArea
+              label={t('classAgenda.addSheet.remark')}
+              value={remark}
+              onChange={setRemark}
+              placeholder={t('classAgenda.addSheet.remarkPlaceholder')}
+              maxLength={CONDUCT_TEXT_MAX}
+              testID="addEntry.remarkText"
+            />
+          </>
+        ) : null}
         <View style={[styles.row, styles.center, { gap: theme.space[3] }]}>
           <View style={styles.title}>
             <Text variant="body" weight={700}>
