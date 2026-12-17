@@ -6,7 +6,8 @@
 // detail of both the `attendance` and `classes` stacks (back returns to where it was opened).
 // #49 Class detail sits in the classes stack; #51 Gradebook and #54 Assessment detail sit in the classes and
 // gradebook stacks (C31: the gradebook root is the class picker); #58 Homework review and #60 Homework detail sit in
-// the classes and homeworkReview stacks (C33), with the Material viewer for hand-in files; #33 Profile is the Settings identity card for teachers (spec #33).
+// the classes and homeworkReview stacks (C33), #62 Class agenda sits in the classes and agenda stacks (C34: the agenda
+// root is the class picker; #65 Lesson log is the root of `lessonLog`), with the Material viewer for hand-in files; #33 Profile is the Settings identity card for teachers (spec #33).
 import {
   CHAT_ROUTE,
   CLASS_DETAIL_ROUTE,
@@ -25,7 +26,14 @@ import {
   viewerRouteFor,
   type RoleDrawerScreen,
 } from '@skl/shared/index';
-import { HOMEWORK_DETAIL_ROUTE, HOMEWORK_ROUTE } from '../features/homework/routes';
+import { AGENDA_ROUTE } from '../features/agenda/routes';
+import { AgendaPickerScreen } from '../features/agenda/screens/AgendaPickerScreen';
+import { ClassAgendaScreen } from '../features/agenda/screens/ClassAgendaScreen';
+import { LessonLogScreen } from '../features/agenda/screens/LessonLogScreen';
+import {
+  HOMEWORK_DETAIL_ROUTE,
+  HOMEWORK_ROUTE,
+} from '../features/homework/routes';
 import { ClassHomeworkScreen } from '../features/homework/screens/ClassHomeworkScreen';
 import { HomeworkDetailScreen } from '../features/homework/screens/HomeworkDetailScreen';
 import { HomeworkPickerScreen } from '../features/homework/screens/HomeworkPickerScreen';
@@ -33,12 +41,18 @@ import { ROLL_CALL_ROUTE } from '../features/attendance/routes';
 import { RollCallScreen } from '../features/attendance/screens/RollCallScreen';
 import { TodayClassesScreen } from '../features/attendance/screens/TodayClassesScreen';
 import { ClassDetailScreen } from '../features/classes/screens/ClassDetailScreen';
-import { ASSESSMENT_ROUTE, GRADEBOOK_ROUTE } from '../features/gradebook/routes';
+import {
+  ASSESSMENT_ROUTE,
+  GRADEBOOK_ROUTE,
+} from '../features/gradebook/routes';
 import { AssessmentDetailScreen } from '../features/gradebook/screens/AssessmentDetailScreen';
 import { ClassGradebookScreen } from '../features/gradebook/screens/ClassGradebookScreen';
 import { GradebookPickerScreen } from '../features/gradebook/screens/GradebookPickerScreen';
 import { MyClassesScreen } from '../features/classes/screens/MyClassesScreen';
-import { BULLETIN_ROUTE, REPORT_CARDS_ROUTE } from '../features/reportCards/routes';
+import {
+  BULLETIN_ROUTE,
+  REPORT_CARDS_ROUTE,
+} from '../features/reportCards/routes';
 import { BulletinEditorScreen } from '../features/reportCards/screens/BulletinEditorScreen';
 import { ClassReportCardsScreen } from '../features/reportCards/screens/ClassReportCardsScreen';
 import { ReportCardsPickerScreen } from '../features/reportCards/screens/ReportCardsPickerScreen';
@@ -85,17 +99,27 @@ const BUILT: Partial<Record<TeacherDrawerKey, RoleDrawerScreen>> = {
       [BULLETIN_ROUTE.classes]: BulletinEditorScreen,
       [HOMEWORK_ROUTE.classes]: ClassHomeworkScreen,
       [HOMEWORK_DETAIL_ROUTE.classes]: HomeworkDetailScreen,
+      [AGENDA_ROUTE.classes]: ClassAgendaScreen,
       [viewerRouteFor('classes')]: MaterialViewerScreen,
     },
   },
-  attendance: { root: TodayClassesScreen, details: { [ROLL_CALL_ROUTE.attendance]: RollCallScreen } },
+  attendance: {
+    root: TodayClassesScreen,
+    details: { [ROLL_CALL_ROUTE.attendance]: RollCallScreen },
+  },
   gradebook: {
     root: GradebookPickerScreen,
-    details: { [GRADEBOOK_ROUTE.gradebook]: ClassGradebookScreen, [ASSESSMENT_ROUTE.gradebook]: AssessmentDetailScreen },
+    details: {
+      [GRADEBOOK_ROUTE.gradebook]: ClassGradebookScreen,
+      [ASSESSMENT_ROUTE.gradebook]: AssessmentDetailScreen,
+    },
   },
   reportCards: {
     root: ReportCardsPickerScreen,
-    details: { [REPORT_CARDS_ROUTE.reportCards]: ClassReportCardsScreen, [BULLETIN_ROUTE.reportCards]: BulletinEditorScreen },
+    details: {
+      [REPORT_CARDS_ROUTE.reportCards]: ClassReportCardsScreen,
+      [BULLETIN_ROUTE.reportCards]: BulletinEditorScreen,
+    },
   },
   homeworkReview: {
     root: HomeworkPickerScreen,
@@ -105,17 +129,31 @@ const BUILT: Partial<Record<TeacherDrawerKey, RoleDrawerScreen>> = {
       [viewerRouteFor('homeworkReview')]: MaterialViewerScreen,
     },
   },
+  agenda: {
+    root: AgendaPickerScreen,
+    details: { [AGENDA_ROUTE.agenda]: ClassAgendaScreen },
+  },
+  lessonLog: LessonLogScreen,
   timetable: TimetableScreen,
   calendar: CalendarScreen,
   notifications: NotificationsScreen,
   messages: { root: MessagesScreen, details: { [CHAT_ROUTE]: ChatScreen } },
-  news: { root: SchoolNewsScreen, details: { [viewerRouteFor('news')]: MaterialViewerScreen } },
+  news: {
+    root: SchoolNewsScreen,
+    details: { [viewerRouteFor('news')]: MaterialViewerScreen },
+  },
   settings: SettingsScreen,
   help: HelpScreen,
 };
 
 const screens = Object.fromEntries(
-  TEACHER_DRAWER_KEYS.map(key => [key, BUILT[key] ?? createPlaceholderScreen(key)]),
+  TEACHER_DRAWER_KEYS.map(key => [
+    key,
+    BUILT[key] ?? createPlaceholderScreen(key),
+  ]),
 ) as Record<TeacherDrawerKey, RoleDrawerScreen>;
 
-export const TeacherDrawer = createRoleDrawer<TeacherDrawerKey>({ screens, initialRouteName: 'home' });
+export const TeacherDrawer = createRoleDrawer<TeacherDrawerKey>({
+  screens,
+  initialRouteName: 'home',
+});
