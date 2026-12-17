@@ -5,7 +5,8 @@
 // `attendance` (C30) is not in the CMS sidebar: Home's tile and the class actions open it. #50 Roll call is a
 // detail of both the `attendance` and `classes` stacks (back returns to where it was opened).
 // #49 Class detail sits in the classes stack; #51 Gradebook and #54 Assessment detail sit in the classes and
-// gradebook stacks (C31: the gradebook root is the class picker); #33 Profile is the Settings identity card for teachers (spec #33).
+// gradebook stacks (C31: the gradebook root is the class picker); #58 Homework review and #60 Homework detail sit in
+// the classes and homeworkReview stacks (C33), with the Material viewer for hand-in files; #33 Profile is the Settings identity card for teachers (spec #33).
 import {
   CHAT_ROUTE,
   CLASS_DETAIL_ROUTE,
@@ -24,6 +25,10 @@ import {
   viewerRouteFor,
   type RoleDrawerScreen,
 } from '@skl/shared/index';
+import { HOMEWORK_DETAIL_ROUTE, HOMEWORK_ROUTE } from '../features/homework/routes';
+import { ClassHomeworkScreen } from '../features/homework/screens/ClassHomeworkScreen';
+import { HomeworkDetailScreen } from '../features/homework/screens/HomeworkDetailScreen';
+import { HomeworkPickerScreen } from '../features/homework/screens/HomeworkPickerScreen';
 import { ROLL_CALL_ROUTE } from '../features/attendance/routes';
 import { RollCallScreen } from '../features/attendance/screens/RollCallScreen';
 import { TodayClassesScreen } from '../features/attendance/screens/TodayClassesScreen';
@@ -78,6 +83,9 @@ const BUILT: Partial<Record<TeacherDrawerKey, RoleDrawerScreen>> = {
       [ASSESSMENT_ROUTE.classes]: AssessmentDetailScreen,
       [REPORT_CARDS_ROUTE.classes]: ClassReportCardsScreen,
       [BULLETIN_ROUTE.classes]: BulletinEditorScreen,
+      [HOMEWORK_ROUTE.classes]: ClassHomeworkScreen,
+      [HOMEWORK_DETAIL_ROUTE.classes]: HomeworkDetailScreen,
+      [viewerRouteFor('classes')]: MaterialViewerScreen,
     },
   },
   attendance: { root: TodayClassesScreen, details: { [ROLL_CALL_ROUTE.attendance]: RollCallScreen } },
@@ -88,6 +96,14 @@ const BUILT: Partial<Record<TeacherDrawerKey, RoleDrawerScreen>> = {
   reportCards: {
     root: ReportCardsPickerScreen,
     details: { [REPORT_CARDS_ROUTE.reportCards]: ClassReportCardsScreen, [BULLETIN_ROUTE.reportCards]: BulletinEditorScreen },
+  },
+  homeworkReview: {
+    root: HomeworkPickerScreen,
+    details: {
+      [HOMEWORK_ROUTE.homeworkReview]: ClassHomeworkScreen,
+      [HOMEWORK_DETAIL_ROUTE.homeworkReview]: HomeworkDetailScreen,
+      [viewerRouteFor('homeworkReview')]: MaterialViewerScreen,
+    },
   },
   timetable: TimetableScreen,
   calendar: CalendarScreen,

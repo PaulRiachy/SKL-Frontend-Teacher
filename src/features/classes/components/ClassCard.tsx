@@ -50,6 +50,7 @@ export function ClassCard({ item, onOpen, onAttendance, onGradebook, testID }: C
         meta={language === 'ar' ? isoParts(meta, true) : meta}
         value={item.classAvg}
         mention={item.mention}
+        stackMeta
         onPress={onOpen}
         accessibilityHint={t('teacherClasses.open', { subject: item.subjectName, group: item.group })}
         testID={`${id}.open`}
