@@ -25,6 +25,7 @@ import { useTheme } from '@skl/shared/theme';
 import { formatAverage, formatNumber } from '@skl/shared/utils/format';
 import { ROLL_CALL_ROUTE } from '../../attendance/routes';
 import { GRADEBOOK_ROUTE } from '../../gradebook/routes';
+import { REPORT_CARDS_ROUTE } from '../../reportCards/routes';
 import { StudentSheet } from '../components/StudentSheet';
 import { attendanceBadge } from '../components/attendanceBadge';
 
@@ -69,6 +70,9 @@ export function ClassDetailScreen() {
     } else if (a?.key === 'gradebook' && classId) {
       // #51 sits in this stack too: back returns to the class (C31).
       navigation.navigate(GRADEBOOK_ROUTE.classes, { classId });
+    } else if (a?.key === 'reportCards' && classId) {
+      // #56 sits in this stack too: back returns to the class (C32).
+      navigation.navigate(REPORT_CARDS_ROUTE.classes, { classId });
     } else if (a && classId) {
       openDrawerKey(navigation, a.target, { classId, ...a.params });
     }

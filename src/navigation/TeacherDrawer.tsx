@@ -33,6 +33,10 @@ import { AssessmentDetailScreen } from '../features/gradebook/screens/Assessment
 import { ClassGradebookScreen } from '../features/gradebook/screens/ClassGradebookScreen';
 import { GradebookPickerScreen } from '../features/gradebook/screens/GradebookPickerScreen';
 import { MyClassesScreen } from '../features/classes/screens/MyClassesScreen';
+import { BULLETIN_ROUTE, REPORT_CARDS_ROUTE } from '../features/reportCards/routes';
+import { BulletinEditorScreen } from '../features/reportCards/screens/BulletinEditorScreen';
+import { ClassReportCardsScreen } from '../features/reportCards/screens/ClassReportCardsScreen';
+import { ReportCardsPickerScreen } from '../features/reportCards/screens/ReportCardsPickerScreen';
 
 export const TEACHER_DRAWER_KEYS = [
   'home',
@@ -72,12 +76,18 @@ const BUILT: Partial<Record<TeacherDrawerKey, RoleDrawerScreen>> = {
       [ROLL_CALL_ROUTE.classes]: RollCallScreen,
       [GRADEBOOK_ROUTE.classes]: ClassGradebookScreen,
       [ASSESSMENT_ROUTE.classes]: AssessmentDetailScreen,
+      [REPORT_CARDS_ROUTE.classes]: ClassReportCardsScreen,
+      [BULLETIN_ROUTE.classes]: BulletinEditorScreen,
     },
   },
   attendance: { root: TodayClassesScreen, details: { [ROLL_CALL_ROUTE.attendance]: RollCallScreen } },
   gradebook: {
     root: GradebookPickerScreen,
     details: { [GRADEBOOK_ROUTE.gradebook]: ClassGradebookScreen, [ASSESSMENT_ROUTE.gradebook]: AssessmentDetailScreen },
+  },
+  reportCards: {
+    root: ReportCardsPickerScreen,
+    details: { [REPORT_CARDS_ROUTE.reportCards]: ClassReportCardsScreen, [BULLETIN_ROUTE.reportCards]: BulletinEditorScreen },
   },
   timetable: TimetableScreen,
   calendar: CalendarScreen,
