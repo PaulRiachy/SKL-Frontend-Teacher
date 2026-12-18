@@ -102,7 +102,7 @@ function BulletinForm({ card }: { card: ReportCard }) {
   const ltr = (s: string) => (language === 'ar' ? isoLTR(s) : s);
   const large = useLargeText();
   const numWidth = useTextWidth(theme.layout.numColumn);
-  const avg = (n: number) => formatAverage(n, language);
+  const avg = (n: number | null | undefined) => (n == null ? '–' : formatAverage(n, language));
   const hairline = { borderTopWidth: theme.layout.hairline, borderTopColor: theme.colors.border };
 
   if (!edit) {
@@ -271,7 +271,7 @@ function BulletinForm({ card }: { card: ReportCard }) {
                 </Text>
                 {large ? (
                   <View style={[styles.subjectRow, styles.wrap, { columnGap: theme.space[3], marginTop: theme.space[1] }]}>
-                    <Text variant="body" weight={800} tabular color={toneColors[toneFor20(s.mark)].fg}>
+                    <Text variant="body" weight={800} tabular color={(s.mark == null ? toneColors.neutral : toneColors[toneFor20(s.mark)]).fg}>
                       {`${t('reportCardsTeacher.editor.mark')} ${avg(s.mark)}`}
                     </Text>
                     <Text variant="bodySmall" color="textMuted" tabular>
@@ -283,7 +283,7 @@ function BulletinForm({ card }: { card: ReportCard }) {
               {large ? null : (
                 <>
                   <View style={[styles.num, { minWidth: numWidth }]}>
-                    <Text variant="body" weight={800} tabular color={toneColors[toneFor20(s.mark)].fg}>
+                    <Text variant="body" weight={800} tabular color={(s.mark == null ? toneColors.neutral : toneColors[toneFor20(s.mark)]).fg}>
                       {avg(s.mark)}
                     </Text>
                   </View>
@@ -313,8 +313,8 @@ function BulletinForm({ card }: { card: ReportCard }) {
         testID="bulletin.facts"
         rows={[
           { key: 'attendance', label: t('reportCardsTeacher.editor.attendance'), value: card.attendance },
-          { key: 'conduct', label: t('reportCardsTeacher.editor.conduct'), value: t(mentionKey(form.conduct ?? card.conduct)) },
-          { key: 'effort', label: t('reportCardsTeacher.editor.effort'), value: t(mentionKey(form.effort ?? card.effort)) },
+          { key: 'conduct', label: t('reportCardsTeacher.editor.conduct'), value: form.conduct ? t(mentionKey(form.conduct)) : (card.conduct ?? '–') },
+          { key: 'effort', label: t('reportCardsTeacher.editor.effort'), value: form.effort ? t(mentionKey(form.effort)) : (card.effort ?? '–') },
         ]}
       />
 
