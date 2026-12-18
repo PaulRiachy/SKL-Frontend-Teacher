@@ -1,0 +1,4 @@
+<resources>
+    <!-- The role accent (shared theme/roleThemes.ts): tints the notification icon. -->
+    <color name="notification_accent">#5B4BDB</color>
+</resources>

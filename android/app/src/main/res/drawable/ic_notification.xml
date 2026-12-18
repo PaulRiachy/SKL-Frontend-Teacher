@@ -1,0 +1,10 @@
+<!-- Status bar icon (C39): the cedar of shared CedarMark. Android uses only its alpha. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2.5 L7.5,8 h2.2 L6,12.5 h2.8 L4.5,17.5 H11 v4 h2 v-4 h6.5 l-4.3,-5 h2.8 L14.3,8 h2.2 z" />
+</vector>

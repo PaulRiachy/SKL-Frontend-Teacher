@@ -200,3 +200,74 @@ jest.mock('@react-native-documents/picker', () => {
     ),
   };
 });
+
+// Push (C39): Firebase and notify-kit record calls. Tests fire events through `__emit` (names below).
+jest.mock('@react-native-firebase/messaging', () => {
+  const listeners = {};
+  const on = name => (_messaging, cb) => {
+    listeners[name] = cb;
+    return () => {
+      if (listeners[name] === cb) {
+        delete listeners[name];
+      }
+    };
+  };
+  let n = 1;
+  return {
+    __esModule: true,
+    __emit: (name, payload) => listeners[name]?.(payload), // message | opened | token | background
+    getMessaging: jest.fn(() => ({})),
+    getToken: jest.fn(async () => `fcm-${n}`),
+    deleteToken: jest.fn(async () => {
+      n += 1;
+    }),
+    getInitialNotification: jest.fn(async () => null),
+    onMessage: on('message'),
+    onNotificationOpenedApp: on('opened'),
+    onTokenRefresh: on('token'),
+    setBackgroundMessageHandler: on('background'),
+  };
+});
+// Show and schedule run the library's own validation (a mock without it hid a bad colour value).
+jest.mock('react-native-notify-kit', () => {
+  const validators = './node_modules/react-native-notify-kit/dist/validators';
+  const validateNotification = require(`${validators}/validateNotification`).default;
+  const validateAndroid = require(`${validators}/validateAndroidNotification`).default;
+  // Jest runs as iOS, where validateNotification only logs Android errors: check that part directly.
+  const validate = n => {
+    validateAndroid(n.android);
+    return validateNotification(n).id;
+  };
+  const validateTrigger = require(`${validators}/validateTrigger`).default;
+  const listeners = {};
+  const api = {
+    createChannel: jest.fn(async c => c.id),
+    requestPermission: jest.fn(async () => ({ authorizationStatus: 1 })),
+    displayNotification: jest.fn(async x => validate(x)),
+    createTriggerNotification: jest.fn(async (x, trigger) => {
+      validateTrigger(trigger);
+      return validate(x);
+    }),
+    cancelAllNotifications: jest.fn(async () => undefined),
+    getInitialNotification: jest.fn(async () => null),
+    onForegroundEvent: cb => {
+      listeners.foreground = cb;
+      return () => {
+        delete listeners.foreground;
+      };
+    },
+    onBackgroundEvent: cb => {
+      listeners.background = cb;
+    },
+  };
+  return {
+    __esModule: true,
+    default: api,
+    __emit: (name, event) => listeners[name]?.(event), // foreground | background
+    AlarmType: { SET_AND_ALLOW_WHILE_IDLE: 1 },
+    AndroidImportance: { HIGH: 4 },
+    AuthorizationStatus: { NOT_DETERMINED: -1, DENIED: 0, AUTHORIZED: 1 },
+    EventType: { DISMISSED: 0, PRESS: 1 },
+    TriggerType: { TIMESTAMP: 0 },
+  };
+});
