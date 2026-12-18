@@ -8,6 +8,7 @@
 // gradebook stacks (C31: the gradebook root is the class picker); #58 Homework review and #60 Homework detail sit in
 // the classes and homeworkReview stacks (C33), #62 Class agenda sits in the classes and agenda stacks (C34: the agenda
 // root is the class picker; #65 Lesson log is the root of `lessonLog`), with the Material viewer for hand-in files; #33 Profile is the Settings identity card for teachers (spec #33).
+// C37: `examTimetable` is #19 + #72 (two tabs), `exams` is #75 with #77 Exam detail and #78 Grading as details, `reports` is #79.
 import {
   CHAT_ROUTE,
   CLASS_DETAIL_ROUTE,
@@ -27,6 +28,12 @@ import {
   type RoleDrawerScreen,
 } from '@skl/shared/index';
 import { AGENDA_ROUTE } from '../features/agenda/routes';
+import { EXAM_DETAIL_ROUTE, EXAM_GRADING_ROUTE } from '../features/exams/routes';
+import { ExamDetailScreen } from '../features/exams/screens/ExamDetailScreen';
+import { ExamGradingScreen } from '../features/exams/screens/ExamGradingScreen';
+import { ExamTimetableTeacherScreen } from '../features/exams/screens/ExamTimetableScreen';
+import { ExamsScreen } from '../features/exams/screens/ExamsScreen';
+import { ReportsScreen } from '../features/reports/screens/ReportsScreen';
 import { AgendaPickerScreen } from '../features/agenda/screens/AgendaPickerScreen';
 import { ClassAgendaScreen } from '../features/agenda/screens/ClassAgendaScreen';
 import { LessonLogScreen } from '../features/agenda/screens/LessonLogScreen';
@@ -145,6 +152,15 @@ const BUILT: Partial<Record<TeacherDrawerKey, RoleDrawerScreen>> = {
       [viewerRouteFor('materials')]: MaterialViewerScreen,
     },
   },
+  examTimetable: ExamTimetableTeacherScreen,
+  exams: {
+    root: ExamsScreen,
+    details: {
+      [EXAM_DETAIL_ROUTE.exams]: ExamDetailScreen,
+      [EXAM_GRADING_ROUTE.exams]: ExamGradingScreen,
+    },
+  },
+  reports: ReportsScreen,
   lessonLog: LessonLogScreen,
   conduct: TeacherConductScreen,
   timetable: TimetableScreen,
