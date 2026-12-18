@@ -46,7 +46,7 @@ export function ClassGradebookScreen() {
   const classes = useTeacherClasses('all');
   const academic = useCmsConfig(role, language).data?.academicConfig;
   const termId = route.params?.termId ?? academic?.activeTermId;
-  const term = academic?.terms.find(x => x.termId === termId)?.label ?? '';
+  const term = academic?.terms?.find(x => x.termId === termId)?.label ?? '';
   const row = classes.data?.classes.find(c => c.classId === classId);
   const group = row?.group ?? '';
 
@@ -88,7 +88,7 @@ export function ClassGradebookScreen() {
               eyebrow={t('gradebook.heroEyebrow')}
               title={d.mention ? t(mentionKey(d.mention)) : t('gradebook.noAverage')}
               caption={t('gradebook.studentsLine', { count: d.students.length })}
-              value={d.classAvg === null ? '—' : formatAverage(d.classAvg, language)}
+              value={d.classAvg == null ? '—' : formatAverage(d.classAvg, language)}
               valueCaption={t('gradebook.outOf20')}
               chips={[
                 {

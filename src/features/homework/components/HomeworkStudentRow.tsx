@@ -34,7 +34,7 @@ export function HomeworkStudentRow({ row, maxMark, past, onPress, testID }: Home
     : past
       ? { text: t('homeworkReview.detail.line.missing'), color: 'dangerOn' as const }
       : { text: t('homeworkReview.detail.line.notYet'), color: 'textMuted' as const };
-  const marked = row.status === 'marked' && row.mark !== null;
+  const marked = row.status === 'marked' && row.mark != null;
   const end = marked ? (
     <ScorePill score={row.mark} maxScore={maxMark} testID={`${testID}.mark`} />
   ) : handedIn ? (

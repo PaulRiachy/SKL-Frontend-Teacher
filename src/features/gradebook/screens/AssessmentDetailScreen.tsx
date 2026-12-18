@@ -164,7 +164,7 @@ export function AssessmentDetailScreen() {
       >
         {(d: AssessmentDetail) => {
           const maxText = formatNumber(d.maxScore, language);
-          const avgText = d.classAverage === null ? '—' : formatAverage(d.classAverage, language);
+          const avgText = d.classAverage == null ? '—' : formatAverage(d.classAverage, language);
           return (
             <View style={{ gap: theme.space[4] }}>
               <Card testID="assessment.stats">
@@ -174,7 +174,7 @@ export function AssessmentDetailScreen() {
                       style={styles.grow}
                       accessible
                       accessibilityLabel={
-                        d.classAverage === null
+                        d.classAverage == null
                           ? `${t('gradebook.detail.classAverage')}, ${t('gradebook.notGraded')}`
                           : t('gradebook.detail.averageA11y', { value: avgText, max: maxText })
                       }
@@ -207,7 +207,7 @@ export function AssessmentDetailScreen() {
                       />
                     </View>
                   </View>
-                  <ProgressBar value={d.classAverage === null || d.maxScore <= 0 ? 0 : d.classAverage / d.maxScore} />
+                  <ProgressBar value={d.classAverage == null || d.maxScore <= 0 ? 0 : d.classAverage / d.maxScore} />
                 </View>
               </Card>
               {locked ? (

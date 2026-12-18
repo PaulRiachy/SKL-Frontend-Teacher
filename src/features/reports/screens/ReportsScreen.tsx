@@ -158,7 +158,7 @@ export function ReportsScreen() {
                     title: s.fullName,
                     value: formatNumber(s.rank, language),
                     badge:
-                      s.average === null
+                      s.average == null
                         ? { label: t('reportsT.noAverage'), tone: 'neutral' as const }
                         : {
                             label: `${ltr(`${formatAverage(s.average, language)}/20`)}${s.mention ? ` · ${t(`common.mention.${s.mention}`)}` : ''}`,

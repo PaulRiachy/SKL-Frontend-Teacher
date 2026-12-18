@@ -24,10 +24,10 @@ export function ReportCardRow({ item, onPress, testID }: ReportCardRowProps) {
   const { t } = useTranslation();
   const { language } = useLanguage();
   const pressFeedback = usePressFeedback();
-  const avg = item.generalAvg === null ? null : formatAverage(item.generalAvg, language);
+  const avg = item.generalAvg == null ? null : formatAverage(item.generalAvg, language);
   const mention = item.mention ? t(mentionKey(item.mention)) : null;
   const rank =
-    item.rank === null || item.classSize === null
+    item.rank == null || item.classSize == null
       ? null
       : t('reportCardsTeacher.rowSub', {
           rank: formatNumber(item.rank, language),
@@ -35,7 +35,7 @@ export function ReportCardRow({ item, onPress, testID }: ReportCardRowProps) {
           mention: mention ?? '',
         });
   const status = t(statusKey(item.status));
-  const a11y = [item.fullName, avg === null ? t('reportCardsTeacher.rowNoMark') : t('grades.outOf20Value', { value: avg }), rank, status]
+  const a11y = [item.fullName, avg == null ? t('reportCardsTeacher.rowNoMark') : t('grades.outOf20Value', { value: avg }), rank, status]
     .filter(Boolean)
     .join(', ');
 
@@ -67,7 +67,7 @@ export function ReportCardRow({ item, onPress, testID }: ReportCardRowProps) {
         </View>
       </View>
       <View style={styles.end}>
-        <Text variant="body" weight={800} color={item.generalAvg !== null && item.generalAvg < 10 ? 'danger' : 'text'}>
+        <Text variant="body" weight={800} color={item.generalAvg != null && item.generalAvg < 10 ? 'danger' : 'text'}>
           {avg ?? '—'}
         </Text>
         <Text variant="caption" color="textMuted">

@@ -34,7 +34,7 @@ export function groupByLesson(items: ClassMaterial[]): LessonShelf[] {
     if (shelf) {
       shelf.items.push(m);
     } else {
-      shelves.push({ key, date: m.date, period: m.period, items: [m] });
+      shelves.push({ key, date: m.date ?? null, period: m.period ?? null, items: [m] });
     }
   }
   return shelves;

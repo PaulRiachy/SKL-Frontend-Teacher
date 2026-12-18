@@ -3,7 +3,7 @@
 // "Mathematics EB9 B · P2 · Mon 16 Nov". The period comes from today's teacher timetable (#17, the lessons of this
 // class); with two lessons today a segmented control picks one. Then: the counts row + "All present", one
 // RollCallRow per student (P/L/A/E, a minutes stepper for late) and a sticky "Submit · notify parents".
-// A period that hasn't started can't be saved (422 FUTURE_PERIOD): a callout says when it opens, the rows are
+// A period that hasn't started can't be saved (422 ATTENDANCE_FUTURE_PERIOD): a callout says when it opens, the rows are
 // locked. Already submitted: an info callout and "Update". Saving toasts the parent alerts sent and goes back.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -46,7 +46,7 @@ type Loaded =
   | { kind: 'roll'; detail: ClassDetail; roll: RollCallResponse };
 
 function marksOf(roll: RollCallResponse): Marks {
-  return Object.fromEntries(roll.entries.map(e => [e.studentId, { status: e.status, minutesLate: e.minutesLate ?? null }]));
+  return Object.fromEntries(roll.entries.map(e => [e.studentId, { status: e.status ?? null, minutesLate: e.minutesLate ?? null }]));
 }
 
 function sameMark(a: Mark | undefined, b: Mark | undefined): boolean {

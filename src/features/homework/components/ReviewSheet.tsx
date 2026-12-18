@@ -80,7 +80,7 @@ export function ReviewSheet({ homeworkId, student, dueDate, onClose, onOpenFiles
     const key = sub ? `${sub.studentId}|${sub.submissionId ?? ''}` : null;
     if (sub && key !== filledFor.current) {
       filledFor.current = key;
-      setMark(sub.mark === null ? '' : formatNumber(sub.mark, 'en'));
+      setMark(sub.mark == null ? '' : formatNumber(sub.mark, 'en'));
       setFeedback(sub.feedback ?? '');
       setReason('');
       setRedoing(false);

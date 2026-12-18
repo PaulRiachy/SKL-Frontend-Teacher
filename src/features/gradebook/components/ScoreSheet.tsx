@@ -47,7 +47,7 @@ export function ScoreSheet({ assessment, row, onClose }: ScoreSheetProps) {
 
   useEffect(() => {
     if (row) {
-      setScore(row.score === null ? '' : formatNumber(row.score, language));
+      setScore(row.score == null ? '' : formatNumber(row.score, language));
       setAbsent(row.isAbsent);
       setFeedback(row.feedback ?? '');
       setError(undefined);
