@@ -8,6 +8,7 @@ import { useNavigation, useRoute, type NavigationProp, type ParamListBase, type 
 import { errorMessageKey } from '@skl/shared/api/errors';
 import type { TeacherExamDetail } from '@skl/shared/api/types/exams';
 import { EmptyState } from '@skl/shared/components/feedback/EmptyState';
+import { ErrorState } from '@skl/shared/components/feedback/ErrorState';
 import { Screen } from '@skl/shared/components/layout/Screen';
 import { useToast } from '@skl/shared/components/overlays/Toast';
 import { Button } from '@skl/shared/components/primitives/Button';
@@ -70,6 +71,17 @@ export function ExamGradingScreen() {
               testID="examGrading.notReady"
             />
           )}
+          {e.type === 'mcq' && e.status === 'published' && submissions.isError ? (
+            <ErrorState
+              compact
+              error={submissions.error}
+              onRetry={() => {
+                submissions.refetch();
+              }}
+              retrying={submissions.isFetching}
+              testID="examGrading.submissions.error"
+            />
+          ) : null}
           {e.type === 'mcq' && e.status === 'published' && submissions.isSuccess && submissions.data.submissions.length === 0 ? (
             <Button
               label={t('examsT.grading.autoGrade')}

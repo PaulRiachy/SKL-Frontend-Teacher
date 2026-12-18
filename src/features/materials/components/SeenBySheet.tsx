@@ -86,6 +86,9 @@ export function SeenBySheet({ material, group, onClose }: SeenBySheetProps) {
             <Text variant="title2" weight={800} testID="seenBy.count">
               {`${n(data.seenCount)}/${n(data.totalStudents)}`}
             </Text>
+            <Text variant="caption" color="textMuted">
+              {t('materials.teacher.seen.seen')}
+            </Text>
             <ProgressBar
               value={data.totalStudents > 0 ? data.seenCount / data.totalStudents : 0}
               accessibilityLabel={t('materials.teacher.seen.progress', { seen: n(data.seenCount), total: n(data.totalStudents) })}
@@ -114,7 +117,7 @@ export function SeenBySheet({ material, group, onClose }: SeenBySheetProps) {
         </View>
       );
   } else if (query.isError) {
-    body = <ErrorState onRetry={() => query.refetch()} testID="seenBy.error" />;
+    body = <ErrorState error={query.error} onRetry={() => query.refetch()} retrying={query.isFetching} testID="seenBy.error" />;
   } else {
     body = showSkeleton ? <Skeleton variant="card" count={3} /> : null;
   }

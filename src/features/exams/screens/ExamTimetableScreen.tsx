@@ -3,7 +3,7 @@
 // invigilate" tag). My invigilation: the exam-paper task (Not uploaded → "Upload paper & answer key" #73) and one card
 // per duty (date tile, exam, time · room, co-invigilator, swap state, "Add to calendar", "Request swap" #74).
 // Root of the `examTimetable` drawer key. One Screen serves both tabs (no remount on a switch); the active tab's query
-// drives loading / error. The empty states sit under the tabs, so an empty tab never hides the other one.
+// drives loading / error. The tabs sit in the Screen's `top` slot, so a loading or failed tab never hides the other one (C38).
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -75,12 +75,12 @@ export function ExamTimetableTeacherScreen() {
   );
   return (
     <>
-      <Screen testID="examtt" header={{ title: t('invig.title') }} query={active} skeleton={{ variant: 'card', count: 3 }}>
+      <Screen testID="examtt" header={{ title: t('invig.title') }} top={tabs} query={active} skeleton={{ variant: 'card', count: 3 }}>
         {(d: ExamTimetable | InvigilationsResponse) =>
           tab === 'schedule' ? (
-            <ScheduleBody tabs={tabs} data={d as ExamTimetable} />
+            <ScheduleBody data={d as ExamTimetable} />
           ) : (
-            <MineBody tabs={tabs} data={d as InvigilationsResponse} onUpload={setUploading} onSwap={setSwapping} />
+            <MineBody data={d as InvigilationsResponse} onUpload={setUploading} onSwap={setSwapping} />
           )
         }
       </Screen>
@@ -102,7 +102,7 @@ function useCountdown() {
   };
 }
 
-function ScheduleBody({ tabs, data }: { tabs: React.ReactNode; data: ExamTimetable }) {
+function ScheduleBody({ data }: { data: ExamTimetable }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const { language } = useLanguage();
@@ -113,7 +113,6 @@ function ScheduleBody({ tabs, data }: { tabs: React.ReactNode; data: ExamTimetab
 
   return (
     <View style={{ gap: theme.space[4] }} testID="examtt.schedule">
-      {tabs}
       {items.length === 0 ? (
         <EmptyState icon="graduation-cap" title={t('invig.emptyTitle')} message={t('invig.emptyBody')} testID="examtt.empty" />
       ) : null}
@@ -144,13 +143,12 @@ function ScheduleBody({ tabs, data }: { tabs: React.ReactNode; data: ExamTimetab
 }
 
 interface MineBodyProps {
-  tabs: React.ReactNode;
   data: InvigilationsResponse;
   onUpload: (task: PaperTask) => void;
   onSwap: (duty: InvigilationDuty) => void;
 }
 
-function MineBody({ tabs, data, onUpload, onSwap }: MineBodyProps) {
+function MineBody({ data, onUpload, onSwap }: MineBodyProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   const { language } = useLanguage();
@@ -190,7 +188,6 @@ function MineBody({ tabs, data, onUpload, onSwap }: MineBodyProps) {
 
   return (
     <View style={{ gap: theme.space[4] }} testID="invigilation.list">
-      {tabs}
       {data.paperTasks.map(task => (
         <Card key={task.examSessionItemId} testID={`invigilation.paper.${task.examSessionItemId}`}>
           <View style={{ gap: theme.space[2] }}>

@@ -68,6 +68,16 @@ export function ReportsScreen() {
     <Screen
       testID="reports"
       header={{ title: t('reportsT.title'), subtitle: t('reportsT.subtitle') }}
+      top={
+        <FilterChips
+          inset={0}
+          testID="reports.classes"
+          accessibilityLabel={t('reportsT.classFilter')}
+          options={[{ key: ALL, label: t('reportsT.allClasses') }, ...groups.map(c => ({ key: c.classId, label: ltr(c.group) }))]}
+          value={filter}
+          onChange={setFilter}
+        />
+      }
       query={query}
       isEmpty={(d: TeacherReports) => d.attendanceByClass.length === 0}
       empty={{ icon: 'chart-column', title: t('reportsT.emptyTitle'), message: t('reportsT.emptyBody'), testID: 'reports.empty' }}
@@ -78,14 +88,6 @@ export function ReportsScreen() {
         const { plotHeight, barMaxWidth, barRadius, minBarPct } = theme.layout.barChart;
         return (
           <View style={{ gap: theme.space[4] }}>
-            <FilterChips
-              testID="reports.classes"
-              accessibilityLabel={t('reportsT.classFilter')}
-              options={[{ key: ALL, label: t('reportsT.allClasses') }, ...groups.map(c => ({ key: c.classId, label: ltr(c.group) }))]}
-              value={filter}
-              onChange={setFilter}
-            />
-
             <View style={{ gap: theme.space[2] }}>
               <SectionHeader title={t('reportsT.attendance')} />
               <Card testID="reports.attendance">

@@ -67,7 +67,7 @@ export function StudentBreakdownSheet({ student, assessments, group, term, onClo
                 {avg === null ? '—' : formatAverage(avg, language)}
                 {avg === null ? null : (
                   <Text variant="caption" color="textMuted">
-                    /20
+                    {t('grades.outOf20Short')}
                   </Text>
                 )}
               </Text>

@@ -72,6 +72,15 @@ export function TeacherConductScreen() {
           subtitle: summary,
           actions: [{ icon: 'plus', accessibilityLabel: t('conductTeacher.new'), onPress: () => setComposing(true), testID: 'conduct.new' }],
         }}
+        top={
+          <SelectField
+            label={t('conductTeacher.classLabel')}
+            options={classOptions}
+            value={classId}
+            onChange={setClassId}
+            testID="conduct.class"
+          />
+        }
         query={query}
         isEmpty={(d: ConductClassNotes) => d.items.length === 0 && classId === ALL}
         empty={{
@@ -94,13 +103,6 @@ export function TeacherConductScreen() {
           const visible: TeacherConductNote[] = filter === 'all' ? d.items : d.items.filter(n => conductFilterOf(n.type) === filter);
           return (
             <View style={{ gap: theme.space[4] }}>
-              <SelectField
-                label={t('conductTeacher.classLabel')}
-                options={classOptions}
-                value={classId}
-                onChange={setClassId}
-                testID="conduct.class"
-              />
               <View style={{ marginHorizontal: -theme.space.screenPadding }}>
                 <FilterChips
                   options={chips}
