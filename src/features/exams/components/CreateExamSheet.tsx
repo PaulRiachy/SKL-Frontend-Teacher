@@ -86,7 +86,7 @@ export function CreateExamSheet({ visible, onClose, onCreated }: CreateExamSheet
     wasVisible.current = visible;
     if (opened) {
       setTitle('');
-      setClassId(classes.data?.classes[0]?.classId ?? null);
+      setClassId(classes.data?.classes[0]?.classCourseId ?? null);
       setType('mcq');
       setQuestions('10');
       setDate(NO_DATE);
@@ -117,7 +117,7 @@ export function CreateExamSheet({ visible, onClose, onCreated }: CreateExamSheet
       return;
     }
     create.mutate(
-      { classId, title: name, type, questionCount: count, termId, ...(date !== NO_DATE ? { date } : {}), paper, answerKey },
+      { classId: (classes.data?.classes ?? []).find(c => c.classCourseId === classId)?.classId ?? classId, title: name, type, questionCount: count, termId, ...(date !== NO_DATE ? { date } : {}), paper, answerKey },
       {
         onSuccess: () => {
           haptics.light();
@@ -173,7 +173,7 @@ export function CreateExamSheet({ visible, onClose, onCreated }: CreateExamSheet
         />
         <SelectField
           label={t('examsT.sheet.classLabel')}
-          options={(classes.data?.classes ?? []).map(c => ({ key: c.classId, label: `${ltr(c.group)} · ${c.subjectName}` }))}
+          options={(classes.data?.classes ?? []).map(c => ({ key: c.classCourseId, label: `${ltr(c.group)} · ${c.subjectName}` }))}
           value={classId}
           onChange={setClassId}
           error={errors.classId}

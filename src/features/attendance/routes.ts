@@ -7,6 +7,8 @@ export const ROLL_CALL_ROUTE = {
 
 export interface RollCallRouteParams {
   classId: string;
+  /** Which of the teacher's courses in the class (class + subject, C43). */
+  classCourseId?: string;
   /** 'YYYY-MM-DD', default today (Beirut). */
   date?: string;
   /** Bell number; default the class's lesson that started last today (else its first). */

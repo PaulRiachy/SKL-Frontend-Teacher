@@ -13,8 +13,8 @@ describe('teacher report cards', () => {
   it('picker → EB9 B → Omar (saved) → Lina: validate, fill, submit', async () => {
     await start();
     await openFromDrawer('reportCards');
-    await visible('reportCardsPicker.class.cls-eb9b.open');
-    await element(by.id('reportCardsPicker.class.cls-eb9b.open')).tap();
+    await visible('reportCardsPicker.class.cc-cls-eb9b-M.open');
+    await element(by.id('reportCardsPicker.class.cc-cls-eb9b-M.open')).tap();
     await visible('reportCards.summary');
     await expect(element(by.id('reportCards.approved'))).toHaveText('3/28 approved');
 

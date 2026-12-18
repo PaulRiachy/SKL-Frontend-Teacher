@@ -121,7 +121,7 @@ async function pickOption(select: string, key: string) {
 it('Conduct notes: own notes and staff notes about homeroom students, with student and class on each; chips filter', async () => {
   await signIn(DEMO_LOGINS.teacher);
   await openConduct();
-  expect(textsOf('conduct.student.cn-820')).toContain('Rana Saad · EB9 B');
+  expect(textsOf('conduct.student.cn-820')).toContain('Rana Saad'); // the backend row has no class, so no class is shown while all classes are listed
   expect(has('conduct.note.cn-805')).toBe(true); // Mr. Nehme's note about Omar (homeroom EB9 B)
   expect(has('conduct.note.cn-811')).toBe(false); // an EB6 A note: not this teacher's class
   await press('conduct.chips.positive');

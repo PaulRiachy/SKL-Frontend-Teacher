@@ -30,7 +30,7 @@ import {
   type QuickAccessItem,
 } from '@skl/shared/components/navigation/QuickAccessGrid';
 import { Text } from '@skl/shared/components/primitives/Text';
-import { useClassDetail } from '@skl/shared/features/teacherClasses/api';
+import { useClassDetail, useCourse } from '@skl/shared/features/teacherClasses/api';
 import type { ClassDetailRouteParams } from '@skl/shared/features/teacherClasses/routes';
 import { isoLTR, isoParts } from '@skl/shared/i18n/isoLTR';
 import { useLanguage } from '@skl/shared/i18n/I18nProvider';
@@ -47,7 +47,7 @@ import { REPORT_CARDS_ROUTE } from '../../reportCards/routes';
 import { StudentSheet } from '../components/StudentSheet';
 import { attendanceBadge } from '../components/attendanceBadge';
 
-/** Prototype order (qgrid4 @1732). `target` = the drawer key; `params` added to `{ classId }`. */
+/** Prototype order (qgrid4 @1732). `target` = the drawer key; `params` added to `{ classId, classCourseId }`. */
 const ACTIONS: {
   key: string;
   icon: string;
@@ -85,7 +85,9 @@ export function ClassDetailScreen() {
     useRoute<RouteProp<{ detail: ClassDetailRouteParams }, 'detail'>>();
   const knownKeys = useDrawerKeys();
   const classId = route.params?.classId;
-  const query = useClassDetail(classId);
+  const { course } = useCourse(classId, route.params?.classCourseId);
+  const classCourseId = course?.classCourseId ?? route.params?.classCourseId;
+  const query = useClassDetail(classId, undefined, classCourseId);
   const [student, setStudent] = useState<RosterStudent | null>(null);
   const ltr = (s: string) => (language === 'ar' ? isoLTR(s) : s);
 
@@ -104,27 +106,28 @@ export function ClassDetailScreen() {
     const a = ACTIONS.find(x => x.key === key);
     if (a?.key === 'attendance' && classId) {
       // #50 sits in this stack too: back returns to the class (C30).
-      navigation.navigate(ROLL_CALL_ROUTE.classes, { classId });
+      navigation.navigate(ROLL_CALL_ROUTE.classes, { classId, classCourseId });
     } else if (a?.key === 'gradebook' && classId) {
       // #51 sits in this stack too: back returns to the class (C31).
-      navigation.navigate(GRADEBOOK_ROUTE.classes, { classId });
+      navigation.navigate(GRADEBOOK_ROUTE.classes, { classId, classCourseId });
     } else if ((a?.key === 'homework' || a?.key === 'newHomework') && classId) {
       // #58 sits in this stack too: back returns to the class (C33). "New homework" opens the sheet on arrival.
       navigation.navigate(HOMEWORK_ROUTE.classes, {
         classId,
+        classCourseId,
         compose: a.key === 'newHomework' ? true : undefined,
       });
     } else if (a?.key === 'agenda' && classId) {
       // #62 sits in this stack too: back returns to the class (C34).
-      navigation.navigate(AGENDA_ROUTE.classes, { classId });
+      navigation.navigate(AGENDA_ROUTE.classes, { classId, classCourseId });
     } else if (a?.key === 'materials' && classId) {
       // #27 sits in this stack too: back returns to the class (C35).
-      navigation.navigate(MATERIALS_ROUTE.classes, { classId });
+      navigation.navigate(MATERIALS_ROUTE.classes, { classId, classCourseId });
     } else if (a?.key === 'reportCards' && classId) {
       // #56 sits in this stack too: back returns to the class (C32).
-      navigation.navigate(REPORT_CARDS_ROUTE.classes, { classId });
+      navigation.navigate(REPORT_CARDS_ROUTE.classes, { classId, classCourseId });
     } else if (a && classId) {
-      openDrawerKey(navigation, a.target, { classId, ...a.params });
+      openDrawerKey(navigation, a.target, { classId, classCourseId, ...a.params });
     }
   };
 

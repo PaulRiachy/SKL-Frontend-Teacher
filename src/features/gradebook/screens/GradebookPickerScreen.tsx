@@ -21,19 +21,20 @@ export function GradebookPickerScreen() {
   const route = useRoute<RouteProp<{ root: Partial<GradebookRouteParams> | undefined }, 'root'>>();
   const query = useTeacherClasses('all');
   const asked = route.params?.classId;
+  const askedCourse = route.params?.classCourseId;
 
-  const open = (classId: string) => {
-    const params: GradebookRouteParams = { classId };
+  const open = (classId: string, classCourseId?: string) => {
+    const params: GradebookRouteParams = { classId, classCourseId };
     navigation.navigate(GRADEBOOK_ROUTE.gradebook, params);
   };
 
   // Opened for one class: go there once, then clear the param so the same request works again.
   useEffect(() => {
     if (asked) {
-      navigation.setParams({ classId: undefined });
-      navigation.navigate(GRADEBOOK_ROUTE.gradebook, { classId: asked });
+      navigation.setParams({ classId: undefined, classCourseId: undefined });
+      navigation.navigate(GRADEBOOK_ROUTE.gradebook, { classId: asked, classCourseId: askedCourse });
     }
-  }, [asked, navigation]);
+  }, [asked, askedCourse, navigation]);
 
   return (
     <Screen
@@ -47,7 +48,7 @@ export function GradebookPickerScreen() {
       {(d: TeacherClassesResponse) => (
         <View style={{ gap: theme.space[3] }} testID="gradebookPicker.list">
           {d.classes.map(c => (
-            <ClassCard key={c.classId} item={c} onOpen={() => open(c.classId)} testID={`gradebookPicker.class.${c.classId}`} />
+            <ClassCard key={c.classCourseId} item={c} onOpen={() => open(c.classId, c.classCourseId)} testID={`gradebookPicker.class.${c.classCourseId}`} />
           ))}
           <Text variant="caption" color="textMuted" align="center">
             {t('gradebook.pickerFooter')}

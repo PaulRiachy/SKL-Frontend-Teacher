@@ -22,7 +22,7 @@ export interface ClassCardProps {
   /** Undefined while the module has no screen in this app. */
   onAttendance?: () => void;
   onGradebook?: () => void;
-  /** Default `myClasses.class.<classId>` (the gradebook picker uses its own prefix). */
+  /** Default `myClasses.class.<classCourseId>` (the gradebook picker uses its own prefix). */
   testID?: string;
 }
 
@@ -31,7 +31,7 @@ export function ClassCard({ item, onOpen, onAttendance, onGradebook, testID }: C
   const { t } = useTranslation();
   const { language } = useLanguage();
   const ltr = (s: string) => (language === 'ar' ? isoLTR(s) : s);
-  const id = testID ?? `myClasses.class.${item.classId}`;
+  const id = testID ?? `myClasses.class.${item.classCourseId}`;
 
   const where = t('teacherClasses.meta', { group: ltr(item.group), room: ltr(item.room) });
   const next =

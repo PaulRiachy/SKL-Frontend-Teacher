@@ -1,9 +1,10 @@
 // #63 Add agenda entry (prototype T `agAdd` @2360, `agSave` @2382; C34). One sheet, four optional parts: the lesson
 // (period, topic, what was covered), homework (title + due date), a note for parents, and "Notify parents".
-// It calls only the endpoints for the parts that are filled in (spec #75): `lessonLog.save` (#78), `homework.create`
-// (#33) and `agenda.addNote` (#75), one after the other. A part that went through is not sent again on a retry.
-// The prototype's student remark is a conduct note (C36): a student, Positive or Concern, and the text; it goes
-// to `conduct.create` (#89) and is parent-notified when "Notify parents" is on or the tone is Concern.
+// C43: ONE call, `agenda.createEntry` (POST /classes/{id}/agenda/entries), carries every filled-in part (lesson,
+// homework, parent note, student remark), so it is saved all-or-nothing and a retry is replayed (Idempotency-Key).
+// The remark is a Positive/Concern note for one student; it is parent-notified when "Notify parents" is on or the
+// tone is Concern. A note for ONE student's parents (P21) is the separate `agenda.addNote` with `studentId`.
+// A teacher with two subjects in the class picks the Subject (it follows the chosen period).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -26,11 +27,8 @@ import { Text } from '@skl/shared/components/primitives/Text';
 import { TextArea } from '@skl/shared/components/primitives/TextArea';
 import { TextField } from '@skl/shared/components/primitives/TextField';
 import { Toggle } from '@skl/shared/components/primitives/Toggle';
-import { useAddAgendaNote } from '@skl/shared/features/agenda/teacherApi';
-import { useCreateConductNote } from '@skl/shared/features/conduct/api';
-import { useCreateHomework } from '@skl/shared/features/homework/api';
-import { useSaveLesson } from '@skl/shared/features/lessonLog/api';
-import { useClassDetail } from '@skl/shared/features/teacherClasses/api';
+import { useAddAgendaNote, useCreateAgendaEntry } from '@skl/shared/features/agenda/teacherApi';
+import { useClassDetail, useCourse } from '@skl/shared/features/teacherClasses/api';
 import { useNow } from '@skl/shared/hooks/useNow';
 import { useLanguage } from '@skl/shared/i18n/I18nProvider';
 import { isoLTR } from '@skl/shared/i18n/isoLTR';
@@ -42,13 +40,14 @@ import { nextSchoolDays } from '../../homework/components/NewHomeworkSheet';
 const DUE_CHOICES = 10;
 /** The second offered day is chosen first (prototype `agAdd`). */
 const DEFAULT_DUE_INDEX = 1;
-const DEFAULT_MAX_MARK = 10;
 
 export interface AddEntrySheetProps {
   visible: boolean;
   classId: string;
   /** "EB9 B". */
   group: string;
+  /** The course the teacher came from (subject of a two-subject class). */
+  classCourseId?: string;
   /** The day being edited (YYYY-MM-DD). */
   date: string;
   /** The caller's own lessons of that day that ended (the periods they can log). */
@@ -58,13 +57,13 @@ export interface AddEntrySheetProps {
   onClose: () => void;
 }
 
-type Part = 'lesson' | 'homework' | 'note' | 'remark';
 type Tone = 'positive' | 'concern';
 
 export function AddEntrySheet({
   visible,
   classId,
   group,
+  classCourseId,
   date,
   entries,
   period,
@@ -76,11 +75,10 @@ export function AddEntrySheet({
   const toast = useToast();
   const now = useNow();
   const today = beirutDay(now);
-  const saveLesson = useSaveLesson();
-  const createHomework = useCreateHomework();
+  const createEntry = useCreateAgendaEntry(classId);
   const addNote = useAddAgendaNote(classId);
-  const createConduct = useCreateConductNote();
-  const roster = useClassDetail(visible ? classId : undefined);
+  const { courses, course: openedCourse } = useCourse(classId, classCourseId);
+  const roster = useClassDetail(visible ? classId : undefined, undefined, openedCourse?.classCourseId);
   const dueDays = useMemo(() => nextSchoolDays(now, DUE_CHOICES), [now]);
 
   const lessons = useMemo(
@@ -93,12 +91,15 @@ export function AddEntrySheet({
   const [hwTitle, setHwTitle] = useState('');
   const [due, setDue] = useState<string | null>(null);
   const [note, setNote] = useState('');
+  const [noteStudent, setNoteStudent] = useState<string | null>(null);
+  const [courseKey, setCourseKey] = useState<string | null>(null);
   const [notify, setNotify] = useState(true);
   const [remarkStudent, setRemarkStudent] = useState<string | null>(null);
   const [tone, setTone] = useState<Tone>('positive');
   const [remark, setRemark] = useState('');
   const [busy, setBusy] = useState(false);
-  const done = useRef(new Set<Part>());
+  /** A retry after a failed save must not write the student note twice. */
+  const noteDone = useRef(false);
 
   // Fresh values each time the sheet opens, not on a refetch while it is open (that would wipe the typing).
   const wasVisible = useRef(false);
@@ -116,12 +117,15 @@ export function AddEntrySheet({
       setHwTitle('');
       setDue(dueDays[DEFAULT_DUE_INDEX] ?? null);
       setNote('');
+      setNoteStudent(null);
+      setCourseKey(courseOfEntry(first) ?? openedCourse?.classCourseId ?? courses[0]?.classCourseId ?? null);
       setNotify(true);
       setRemarkStudent(null);
       setTone('positive');
       setRemark('');
-      done.current = new Set();
+      noteDone.current = false;
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, lessons, period, dueDays]);
 
   const label = (d: string) => {
@@ -129,8 +133,17 @@ export function AddEntrySheet({
     return language === 'ar' ? isoLTR(s) : s;
   };
 
+  /** The course whose subject is taught in that period (two-subject classes). */
+  function courseOfEntry(e?: ClassAgendaEntry): string | undefined {
+    return e?.subjectCode ? courses.find(c => c.subjectCode === e.subjectCode)?.classCourseId : undefined;
+  }
+
   const pickPeriod = (key: string) => {
     setPeriodKey(key);
+    const found = courseOfEntry(lessons.find(e => String(e.period) === key));
+    if (found) {
+      setCourseKey(found);
+    }
     // The period's existing topic, or empty (prototype `agPrefill`).
     setTopic(lessons.find(e => String(e.period) === key)?.topic ?? '');
   };
@@ -150,46 +163,31 @@ export function AddEntrySheet({
       toast.show({ tone: 'error', message: t('classAgenda.addSheet.empty') });
       return;
     }
+    const separateNote = wantNote && !!noteStudent;
     setBusy(true);
     try {
-      if (wantLesson && !done.current.has('lesson')) {
-        await saveLesson.mutateAsync({
-          classId,
-          date,
-          period: Number(periodKey),
-          chapter: topic.trim(),
-          covered: covered.trim() || topic.trim(),
-        });
-        done.current.add('lesson');
-      }
-      if (wantHomework && due && !done.current.has('homework')) {
-        await createHomework.mutateAsync({
-          classId,
-          title: hwTitle.trim(),
-          instructions: '',
-          dueDate: due,
-          maxMark: DEFAULT_MAX_MARK,
-        });
-        done.current.add('homework');
-      }
-      if (wantNote && !done.current.has('note')) {
+      if (separateNote && !noteDone.current) {
         await addNote.mutateAsync({
           date,
           text: note.trim(),
           notifyParents: notify,
+          studentId: noteStudent ?? undefined,
+          classCourseId: courseKey ?? undefined,
         });
-        done.current.add('note');
+        noteDone.current = true;
       }
-      if (wantRemark && remarkStudent && !done.current.has('remark')) {
-        // The prototype files it as Participation (positive) or Behaviour (concern).
-        await createConduct.mutateAsync({
-          studentId: remarkStudent,
-          type: tone,
-          category: tone === 'positive' ? 'Participation' : 'Behaviour',
-          text: remark.trim(),
-          notifyParent: notify || tone !== 'positive',
+      if (wantLesson || wantHomework || (wantNote && !separateNote) || wantRemark) {
+        await createEntry.mutateAsync({
+          date,
+          notifyParents: notify,
+          classCourseId: courseKey,
+          ...(wantLesson
+            ? { period: Number(periodKey), chapter: topic.trim(), covered: covered.trim() || topic.trim() }
+            : {}),
+          ...(wantHomework && due ? { homework: { title: hwTitle.trim(), dueDate: due } } : {}),
+          ...(wantNote && !separateNote ? { parentNote: note.trim() } : {}),
+          ...(wantRemark && remarkStudent ? { remark: { studentId: remarkStudent, type: tone, text: remark.trim() } } : {}),
         });
-        done.current.add('remark');
       }
       haptics.light();
       toast.show({
@@ -204,7 +202,7 @@ export function AddEntrySheet({
     } catch (e) {
       haptics.error();
       const message =
-        done.current.size > 0
+        noteDone.current
           ? `${t('classAgenda.addSheet.partial')} ${t(errorMessageKey(e))}`
           : t(errorMessageKey(e));
       toast.show({ tone: 'error', message });
@@ -235,6 +233,15 @@ export function AddEntrySheet({
         <Text variant="caption" color="textMuted">
           {t('classAgenda.addSheet.subtitle', { group, date: label(date) })}
         </Text>
+        {courses.length > 1 ? (
+          <SelectField
+            label={t('classAgenda.addSheet.subject')}
+            options={courses.map(c => ({ key: c.classCourseId, label: c.subjectName }))}
+            value={courseKey}
+            onChange={setCourseKey}
+            testID="addEntry.subject"
+          />
+        ) : null}
         {lessons.length > 0 ? (
           <>
             <SelectField
@@ -310,6 +317,18 @@ export function AddEntrySheet({
           maxLength={AGENDA_NOTE_MAX}
           testID="addEntry.note"
         />
+        {note.trim() ? (
+          <SelectField
+            label={t('classAgenda.addSheet.noteFor')}
+            options={[
+              { key: '', label: t('classAgenda.addSheet.noteWholeClass') },
+              ...(roster.data?.students ?? []).map(s => ({ key: s.studentId, label: s.fullName })),
+            ]}
+            value={noteStudent ?? ''}
+            onChange={k => setNoteStudent(k || null)}
+            testID="addEntry.noteStudent"
+          />
+        ) : null}
         <Text variant="overline" color="textMuted" accessibilityRole="header">
           {t('classAgenda.addSheet.remark')}
         </Text>

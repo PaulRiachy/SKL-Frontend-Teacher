@@ -20,6 +20,8 @@ export function stackOf(routeName: string): GradebookStack {
 
 export interface GradebookRouteParams {
   classId: string;
+  /** Which of the teacher's courses in the class (class + subject, C43). */
+  classCourseId?: string;
   /** Default: the active term. */
   termId?: string;
 }
@@ -27,4 +29,6 @@ export interface GradebookRouteParams {
 export interface AssessmentRouteParams {
   assessmentId: string;
   classId: string;
+  /** Which of the teacher's courses in the class (class + subject, C43). */
+  classCourseId?: string;
 }

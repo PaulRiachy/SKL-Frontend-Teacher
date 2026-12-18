@@ -75,7 +75,7 @@ it('Home: greeting, four KPIs, today’s classes and needs attention', async () 
   await signIn(DEMO_LOGINS.teacher);
   await waitFor(() => expect(has('home.today')).toBe(true), 5000);
   expect(textsOf('home.hero.greeting')).toContain('Hello, Ms. Khoury');
-  await waitFor(() => expect(textsOf('home.hero.identity')).toContain('Mathematics · Homeroom EB9 B'));
+  await waitFor(() => expect(textsOf('home.hero.identity')).toContain('Mathematics · Physics & Chemistry · Homeroom EB9 B'));
   expect(textsOf('home.kpi.classesToday')).toContain('3');
   expect(textsOf('home.kpi.students')).toContain('78');
   expect(textsOf('home.kpi.toGrade')).toContain('28');
@@ -110,22 +110,22 @@ it('Home → a class of today opens Class detail with stats, actions and the ros
   expect(textsOf('classDetail.student.line')).toMatch(/EB9 B · No\. \d+/);
 });
 
-it('My classes: Today shows the three classes with gradebook columns; a grade chip filters', async () => {
+it('My classes: Today shows the classes (one row per class and subject) with gradebook columns; a grade chip filters', async () => {
   await signIn(DEMO_LOGINS.teacher);
   await openClasses();
-  expect(textsOf('myClasses.header')).toContain('1st term 2026-2027 · 3 classes assigned');
-  expect(textsOf('myClasses.class.cls-eb9b')).toContain('Mathematics');
-  expect(textsOf('myClasses.class.cls-eb9b')).toContain('13.9');
-  expect(textsOf('myClasses.class.cls-eb9b')).toContain('Good');
-  expect(textsOf('myClasses.class.cls-eb9b.counts')).toContain('28 students · 3 assessments');
-  expect(has('myClasses.class.cls-eb9b.homeroom')).toBe(true);
-  expect(has('myClasses.class.cls-eb9a.homeroom')).toBe(false);
+  expect(textsOf('myClasses.header')).toContain('1st term 2026-2027 · 4 classes assigned');
+  expect(textsOf('myClasses.class.cc-cls-eb9b-M')).toContain('Mathematics');
+  expect(textsOf('myClasses.class.cc-cls-eb9b-M')).toContain('13.9');
+  expect(textsOf('myClasses.class.cc-cls-eb9b-M')).toContain('Good');
+  expect(textsOf('myClasses.class.cc-cls-eb9b-M.counts')).toContain('28 students · 3 assessments');
+  expect(has('myClasses.class.cc-cls-eb9b-M.homeroom')).toBe(true);
+  expect(has('myClasses.class.cc-cls-eb9a-M.homeroom')).toBe(false);
 
   await press('myClasses.filter.S1');
-  await waitFor(() => expect(has('myClasses.class.cls-eb9b')).toBe(false));
-  expect(has('myClasses.class.cls-s1b')).toBe(true);
+  await waitFor(() => expect(has('myClasses.class.cc-cls-eb9b-M')).toBe(false));
+  expect(has('myClasses.class.cc-cls-s1b-M')).toBe(true);
 
-  await press('myClasses.class.cls-s1b.open');
+  await press('myClasses.class.cc-cls-s1b-M.open');
   await waitFor(() => expect(textsOf('classDetail.header')).toContain('Mathematics S1 B'), 5000);
 });
 

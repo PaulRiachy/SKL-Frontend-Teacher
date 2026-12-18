@@ -15,23 +15,27 @@ import { useTheme } from '@skl/shared/theme';
 
 export interface LessonRowProps {
   item: LessonLogItem;
+  /** The class and the subject come from the teacher's classes list (the backend row has neither, C43). */
+  group: string;
+  subject: string;
+  subjectCode: string;
   onLog: () => void;
   testID: string;
 }
 
-export function LessonRow({ item, onLog, testID }: LessonRowProps) {
+export function LessonRow({ item, group: groupName, subject, subjectCode, onLog, testID }: LessonRowProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   const { language } = useLanguage();
   const logged = item.status === 'logged';
-  const group = language === 'ar' ? isoLTR(item.group) : item.group;
+  const group = language === 'ar' ? isoLTR(groupName) : groupName;
   const title = t('lessonLog.rowLine', { group, period: item.period });
   return (
     <Card
       statusBar={logged ? undefined : 'danger'}
       accessibilityLabel={[
         title,
-        item.subject,
+        subject,
         logged ? t('lessonLog.tag.logged') : t('lessonLog.tag.missing'),
         item.chapter,
       ]
@@ -41,7 +45,7 @@ export function LessonRow({ item, onLog, testID }: LessonRowProps) {
     >
       <View style={[styles.row, { gap: theme.space[3] }]}>
         <SubjectAvatar
-          code={item.subjectCode ?? ''}
+          code={subjectCode}
           size={theme.layout.avatar[40]}
         />
         <View style={styles.grow}>

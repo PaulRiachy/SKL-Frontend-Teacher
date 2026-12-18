@@ -4,7 +4,7 @@
 // missing students & parents" (#38, everyone pending; hidden when nobody is pending). One row per student → the #61
 // sheet. Opening a hand-in's file goes to the Material viewer of this stack (`<stack>.viewer`).
 import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useNavigation, useRoute, type NavigationProp, type ParamListBase, type RouteProp } from '@react-navigation/native';
 import { errorMessageKey } from '@skl/shared/api/errors';
@@ -18,9 +18,9 @@ import { Card } from '@skl/shared/components/primitives/Card';
 import { ProgressBar } from '@skl/shared/components/primitives/ProgressBar';
 import { StatusBadge } from '@skl/shared/components/primitives/StatusBadge';
 import { Text } from '@skl/shared/components/primitives/Text';
-import { useRemindHomework, useTeacherHomework } from '@skl/shared/features/homework/api';
-import { openViewer, type ViewerItem } from '@skl/shared/features/materials/viewerRoute';
-import { useTeacherClasses } from '@skl/shared/features/teacherClasses/api';
+import { useDeleteHomework, useRemindHomework, useTeacherHomework } from '@skl/shared/features/homework/api';
+import { kindForContentType, openViewer, type ViewerItem } from '@skl/shared/features/materials/viewerRoute';
+import { useCourse } from '@skl/shared/features/teacherClasses/api';
 import { useNow } from '@skl/shared/hooks/useNow';
 import { useLanguage } from '@skl/shared/i18n/I18nProvider';
 import { isoLTR, isoParts } from '@skl/shared/i18n/isoLTR';
@@ -45,11 +45,12 @@ export function HomeworkDetailScreen() {
   const classId = route.params?.classId;
   const stack = stackOf(route.name);
   const query = useTeacherHomework(homeworkId);
-  const classes = useTeacherClasses('all');
+  const { course } = useCourse(classId, route.params?.classCourseId);
   const remind = useRemindHomework(homeworkId ?? '');
+  const remove = useDeleteHomework(homeworkId ?? '');
   const [student, setStudent] = useState<Row | null>(null);
 
-  const group = classes.data?.classes.find(c => c.classId === classId)?.group ?? '';
+  const group = course?.group ?? '';
   const d = query.data;
   const subtitleText = d ? t('homeworkReview.detail.subtitle', { title: d.title, group: language === 'ar' ? isoLTR(group) : group }) : undefined;
   const header = {
@@ -81,6 +82,32 @@ export function HomeworkDetailScreen() {
       },
     );
   };
+
+  const confirmDelete = () =>
+    Alert.alert(
+      t('homeworkReview.deleteTitle'),
+      t('homeworkReview.deleteBody'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('homeworkReview.deleteConfirm'),
+          style: 'destructive',
+          onPress: () =>
+            remove.mutate(undefined, {
+              onSuccess: () => {
+                haptics.light();
+                toast.show({ tone: 'success', message: t('homeworkReview.deletedToast') });
+                navigation.goBack();
+              },
+              onError: e => {
+                haptics.error();
+                toast.show({ tone: 'error', message: t(errorMessageKey(e)) });
+              },
+            }),
+        },
+      ],
+      { cancelable: true },
+    );
 
   const openFiles = (items: ViewerItem[], index: number) => {
     setStudent(null);
@@ -146,6 +173,28 @@ export function HomeworkDetailScreen() {
                   </Text>
                 ) : null}
               </Card>
+              {h.attachments && h.attachments.length > 0 ? (
+                <Card testID="homeworkDetail.attachments">
+                  {h.attachments.map((f, i) => (
+                    <Pressable
+                      key={f.fileId}
+                      accessibilityRole="button"
+                      accessibilityLabel={f.name}
+                      onPress={() =>
+                        openFiles(
+                          (h.attachments ?? []).map(a => ({ fileId: a.fileId, title: a.name, kind: kindForContentType(a.contentType) })),
+                          i,
+                        )
+                      }
+                      testID={`homeworkDetail.attachment.${f.fileId}`}
+                    >
+                      <Text variant="bodySmall" weight={700} color="accent">
+                        {f.name}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </Card>
+              ) : null}
               {h.notSubmittedCount > 0 ? (
                 <Button
                   label={t('homeworkReview.detail.remind', { count: h.notSubmittedCount })}
@@ -178,12 +227,24 @@ export function HomeworkDetailScreen() {
                   ))}
                 </Card>
               )}
+              {h.submittedCount === 0 ? (
+                <Button
+                  label={t('homeworkReview.delete')}
+                  variant="outline"
+                  icon="trash-2"
+                  onPress={confirmDelete}
+                  loading={remove.isPending}
+                  disabled={remove.isPending}
+                  testID="homeworkDetail.delete"
+                />
+              ) : null}
             </View>
           );
         }}
       </Screen>
       <ReviewSheet
         homeworkId={homeworkId}
+        title={d?.title ?? ''}
         student={student}
         dueDate={d?.dueDate ?? ''}
         onClose={() => setStudent(null)}

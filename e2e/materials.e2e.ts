@@ -10,8 +10,8 @@ describe('teacher materials', () => {
   it('picker → EB9 B → post a link → seen by → hide → delete', async () => {
     await start();
     await openFromDrawer('materials');
-    await visible('materialsPicker.class.cls-eb9b.open');
-    await element(by.id('materialsPicker.class.cls-eb9b.open')).tap();
+    await visible('materialsPicker.class.cc-cls-eb9b-M.open');
+    await element(by.id('materialsPicker.class.cc-cls-eb9b-M.open')).tap();
     await visible(`classMaterials.item.${BOARD}`);
 
     await element(by.id('classMaterials.post')).tap();
@@ -54,8 +54,8 @@ describe('teacher materials', () => {
   it('post sheet: a dropdown opened inside the sheet picks a value and closes again', async () => {
     await start();
     await openFromDrawer('materials');
-    await visible('materialsPicker.class.cls-eb9b.open');
-    await element(by.id('materialsPicker.class.cls-eb9b.open')).tap();
+    await visible('materialsPicker.class.cc-cls-eb9b-M.open');
+    await element(by.id('materialsPicker.class.cc-cls-eb9b-M.open')).tap();
     await visible('classMaterials.post');
     await element(by.id('classMaterials.post')).tap();
     await visible('postMaterial.period');

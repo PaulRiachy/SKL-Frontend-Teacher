@@ -22,10 +22,10 @@ import { ProgressBar } from '@skl/shared/components/primitives/ProgressBar';
 import { StatusBadge } from '@skl/shared/components/primitives/StatusBadge';
 import { Text } from '@skl/shared/components/primitives/Text';
 import { useAssessment, useClassGradebook, useExportAssessment, usePublishAssessment } from '@skl/shared/features/gradebook/api';
-import { useTeacherClasses } from '@skl/shared/features/teacherClasses/api';
+import { useCourse } from '@skl/shared/features/teacherClasses/api';
 import { LRI, PDI, isoLTR, isoParts } from '@skl/shared/i18n/isoLTR';
 import { useLanguage } from '@skl/shared/i18n/I18nProvider';
-import { openExternal } from '@skl/shared/services/openExternal';
+import { saveAndOpenText } from '@skl/shared/services/exportFile';
 import { useTheme } from '@skl/shared/theme';
 import { formatAverage, formatNumber } from '@skl/shared/utils/format';
 import { haptics } from '@skl/shared/utils/haptics';
@@ -45,9 +45,8 @@ export function AssessmentDetailScreen() {
 
   const query = useAssessment(id);
   const a = query.data;
-  const gradebook = useClassGradebook(a?.classId ?? route.params?.classId, a?.termId);
-  const classes = useTeacherClasses('all');
-  const classRow = classes.data?.classes.find(c => c.classId === (a?.classId ?? route.params?.classId));
+  const { course: classRow } = useCourse(route.params?.classId, route.params?.classCourseId);
+  const gradebook = useClassGradebook(route.params?.classId, classRow?.classCourseId ?? route.params?.classCourseId, a?.termId);
   const group = classRow?.group ?? '';
   // Unknown (still loading, or failed) counts as locked: never offer a change the server may refuse.
   const locked = gradebook.data ? gradebook.data.isTermLocked : true;
@@ -107,8 +106,8 @@ export function AssessmentDetailScreen() {
 
   const exportCsv = async () => {
     try {
-      const link = await exporter.mutateAsync(id);
-      await openExternal(link.url);
+      const file = await exporter.mutateAsync({ id, fileName: `${group}_${a?.title ?? 'assessment'}` });
+      await saveAndOpenText(file.name, file.text);
       haptics.light();
       toast.show({ tone: 'success', message: t('gradebook.detail.exportedToast') });
     } catch (e) {
@@ -158,7 +157,7 @@ export function AssessmentDetailScreen() {
         testID="assessment"
         header={header}
         query={query}
-        onRefresh={() => Promise.all([query.refetch(), gradebook.refetch(), classes.refetch()])}
+        onRefresh={() => Promise.all([query.refetch(), gradebook.refetch()])}
         skeleton={{ variant: 'list', count: 8 }}
         footer={footer}
       >

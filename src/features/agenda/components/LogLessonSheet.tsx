@@ -96,6 +96,7 @@ export function LogLessonSheet({
   const [covered, setCovered] = useState('');
   const [homework, setHomework] = useState('');
   const [addHomework, setAddHomework] = useState(false);
+  const [courseKey, setCourseKey] = useState<string | null>(null);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [busy, setBusy] = useState(false);
   const chapters = useRecentChapters(classId ?? undefined, visible);
@@ -118,6 +119,7 @@ export function LogLessonSheet({
       setCovered(slot?.covered ?? '');
       setHomework('');
       setAddHomework(false);
+      setCourseKey(null);
       setErrors({});
     }
   }, [visible, slot, defaultClassId, classes.data, days]);
@@ -126,7 +128,9 @@ export function LogLessonSheet({
     const s = formatDay(d, language, 'medium');
     return language === 'ar' ? isoLTR(s) : s;
   };
-  const classOptions = (classes.data?.classes ?? []).map(c => ({
+  const classCourses = (classes.data?.classes ?? []).filter(c => c.classId === classId);
+  const hwCourse = classCourses.find(c => c.classCourseId === courseKey) ?? classCourses[0];
+  const classOptions = (classes.data?.classes ?? []).filter((c, i, all) => all.findIndex(x => x.classId === c.classId) === i).map(c => ({
     key: c.classId,
     label: language === 'ar' ? isoLTR(c.group) : c.group,
   }));
@@ -178,6 +182,7 @@ export function LogLessonSheet({
       try {
         await createHomework.mutateAsync({
           classId,
+          subjectId: hwCourse?.subjectId ?? '',
           title: homework.trim(),
           instructions: chapter.trim(),
           dueDate: nextSchoolDays(now, HOMEWORK_DUE_IN)[HOMEWORK_DUE_IN - 1],
@@ -314,6 +319,15 @@ export function LogLessonSheet({
             testID="logLesson.addHomework"
           />
         </View>
+        {addHomework && classCourses.length > 1 ? (
+          <SelectField
+            label={t('lessonLog.sheet.subject')}
+            options={classCourses.map(c => ({ key: c.classCourseId, label: c.subjectName }))}
+            value={hwCourse?.classCourseId ?? null}
+            onChange={setCourseKey}
+            testID="logLesson.subject"
+          />
+        ) : null}
       </View>
     </BottomSheet>
   );

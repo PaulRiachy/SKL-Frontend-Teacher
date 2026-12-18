@@ -9,8 +9,8 @@ describe('teacher agenda and lesson log', () => {
   it('picker → EB9 B → previous week → an unsigned day → signature sheet', async () => {
     await start();
     await openFromDrawer('agenda');
-    await visible('agendaPicker.class.cls-eb9b.open');
-    await element(by.id('agendaPicker.class.cls-eb9b.open')).tap();
+    await visible('agendaPicker.class.cc-cls-eb9b-M.open');
+    await element(by.id('agendaPicker.class.cc-cls-eb9b-M.open')).tap();
     await visible('classAgenda.entry.2');
     await element(by.id('classAgenda.week.prev')).tap();
     await visible('classAgenda.week.2026-11-13');

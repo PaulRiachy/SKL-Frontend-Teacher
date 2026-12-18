@@ -24,12 +24,12 @@ describe('teacher home and classes', () => {
   it('My classes: grade chip filters, a card opens its class', async () => {
     await start();
     await openFromDrawer('classes');
-    await visible('myClasses.class.cls-eb9b');
-    await expect(element(by.id('myClasses.class.cls-eb9b.homeroom'))).toBeVisible();
+    await visible('myClasses.class.cc-cls-eb9b-M');
+    await expect(element(by.id('myClasses.class.cc-cls-eb9b-M.homeroom'))).toBeVisible();
     await tapChip('myClasses.filter', 'S1');
-    await visible('myClasses.class.cls-s1b');
-    await expect(element(by.id('myClasses.class.cls-eb9b'))).not.toExist();
-    await element(by.id('myClasses.class.cls-s1b.open')).tap();
+    await visible('myClasses.class.cc-cls-s1b-M');
+    await expect(element(by.id('myClasses.class.cc-cls-eb9b-M'))).not.toExist();
+    await element(by.id('myClasses.class.cc-cls-s1b-M.open')).tap();
     await expect(element(by.id('classDetail.title'))).toHaveText('Mathematics S1 B');
   });
 

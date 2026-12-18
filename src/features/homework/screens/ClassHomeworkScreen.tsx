@@ -10,8 +10,10 @@ import type { ClassHomeworkList } from '@skl/shared/api/types/homework';
 import { EmptyState } from '@skl/shared/components/feedback/EmptyState';
 import { Screen } from '@skl/shared/components/layout/Screen';
 import { Button } from '@skl/shared/components/primitives/Button';
+import { Text } from '@skl/shared/components/primitives/Text';
 import { useClassHomework } from '@skl/shared/features/homework/api';
-import { useTeacherClasses } from '@skl/shared/features/teacherClasses/api';
+import { useCourse } from '@skl/shared/features/teacherClasses/api';
+import { apiMode } from '@skl/shared/utils/env';
 import { useLanguage } from '@skl/shared/i18n/I18nProvider';
 import { isoLTR } from '@skl/shared/i18n/isoLTR';
 import { useTheme } from '@skl/shared/theme';
@@ -28,8 +30,7 @@ export function ClassHomeworkScreen() {
   const classId = route.params?.classId;
   const stack = stackOf(route.name);
   const query = useClassHomework(classId);
-  const classes = useTeacherClasses('all');
-  const row = classes.data?.classes.find(c => c.classId === classId);
+  const { course: row, courses, query: classes } = useCourse(classId, route.params?.classCourseId);
   const group = row ? (language === 'ar' ? isoLTR(row.group) : row.group) : '';
   const subtitle = row ? t('homeworkReview.classSubtitle', { subject: row.subjectName, group }) : undefined;
   const [composing, setComposing] = useState(false);
@@ -54,11 +55,19 @@ export function ClassHomeworkScreen() {
   }
 
   const open = (homeworkId: string) => {
-    const params: HomeworkDetailRouteParams = { homeworkId, classId };
+    const params: HomeworkDetailRouteParams = { homeworkId, classId, classCourseId: row?.classCourseId };
     navigation.navigate(HOMEWORK_DETAIL_ROUTE[stack], params);
   };
 
-  const newButton = (
+  // Live builds: the backend does not send `subjectId` to teachers yet (Q3, ADR-052), so creating is switched off.
+  const creationOff = apiMode() !== 'mock' && !row?.subjectId;
+  const newButton = creationOff ? (
+    <View testID="classHomework.liveOff" accessibilityLabel={t('homeworkReview.liveOff')} accessible>
+      <Text variant="caption" color="textMuted" align="center">
+        {`${t('homeworkReview.liveOff')}. ${t('homeworkReview.liveOffBody')}`}
+      </Text>
+    </View>
+  ) : (
     <Button
       label={t('homeworkReview.new')}
       icon="plus"
@@ -80,15 +89,17 @@ export function ClassHomeworkScreen() {
           icon: 'book',
           title: t('homeworkReview.emptyTitle', { group }),
           message: t('homeworkReview.emptyBody'),
-          actionLabel: t('homeworkReview.new'),
-          onAction: () => setComposing(true),
+          actionLabel: creationOff ? undefined : t('homeworkReview.new'),
+          onAction: creationOff ? undefined : () => setComposing(true),
           testID: 'classHomework.empty',
         }}
         skeleton={{ variant: 'card', count: 3 }}
       >
         {(d: ClassHomeworkList) => (
           <View style={{ gap: theme.space[3] }} testID="classHomework.list">
-            {d.items.map(item => (
+            {d.items
+              .filter(item => !item.subjectId || !row?.subjectId || item.subjectId === row.subjectId)
+              .map(item => (
               <HomeworkRow
                 key={item.id}
                 item={item}
@@ -104,6 +115,8 @@ export function ClassHomeworkScreen() {
       <NewHomeworkSheet
         visible={composing}
         classId={classId}
+        courses={courses}
+        courseId={row?.classCourseId}
         subtitle={subtitle ?? ''}
         group={group}
         onClose={() => setComposing(false)}

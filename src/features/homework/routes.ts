@@ -20,6 +20,8 @@ export function stackOf(routeName: string): HomeworkStack {
 
 export interface ClassHomeworkRouteParams {
   classId: string;
+  /** Which of the teacher's courses in the class (class + subject, C43). */
+  classCourseId?: string;
   /** Open the "New homework" sheet on arrival (Class detail's "New homework" tile). */
   compose?: boolean;
 }
@@ -27,4 +29,6 @@ export interface ClassHomeworkRouteParams {
 export interface HomeworkDetailRouteParams {
   homeworkId: string;
   classId: string;
+  /** Which of the teacher's courses in the class (class + subject, C43). */
+  classCourseId?: string;
 }

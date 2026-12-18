@@ -143,7 +143,7 @@ jest.mock(
     };
     return {
       __esModule: true,
-      default: { fs, config: jest.fn(() => ({ fetch: jest.fn(task) })) },
+      default: { fs, android: { actionViewIntent: jest.fn(() => Promise.resolve()) }, config: jest.fn(() => ({ fetch: jest.fn(task) })) },
     };
   },
   { virtual: true },

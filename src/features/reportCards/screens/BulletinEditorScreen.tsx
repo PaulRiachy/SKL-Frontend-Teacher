@@ -27,13 +27,14 @@ import { SectionHeader } from '@skl/shared/components/data-display/SectionHeader
 import { toneFor20 } from '@skl/shared/components/domain/ExamRow';
 import { Text } from '@skl/shared/components/primitives/Text';
 import { TextArea } from '@skl/shared/components/primitives/TextArea';
+import { useCourse } from '@skl/shared/features/teacherClasses/api';
 import { useReportCard, useReportCardPdf, useSubmitReportCard, useUpdateComments } from '@skl/shared/features/reportCards/api';
 import { useLargeText, useTextWidth } from '@skl/shared/hooks/useLargeText';
 import { isoLTR, isoParts } from '@skl/shared/i18n/isoLTR';
 import { useLanguage } from '@skl/shared/i18n/I18nProvider';
 import { openExternal } from '@skl/shared/services/openExternal';
 import { useTheme } from '@skl/shared/theme';
-import { MENTIONS, formatAverage, mentionKey, type Mention } from '@skl/shared/utils/format';
+import { MENTIONS, formatAverage, mentionKey, mentionWire, parseMention, type Mention } from '@skl/shared/utils/format';
 import { haptics } from '@skl/shared/utils/haptics';
 import { QuickComments } from '../components/QuickComments';
 import { STATUS_TONE, statusKey } from '../components/statusTone';
@@ -41,6 +42,8 @@ import type { BulletinRouteParams } from '../routes';
 
 interface Form {
   subjectComment: string;
+  /** The caller's OTHER subjects of this class (a two-subject teacher): subjectId → comment. */
+  others: Record<string, string>;
   homeroomComment: string;
   conduct: Mention | null;
   effort: Mention | null;
@@ -52,6 +55,8 @@ export function BulletinEditorScreen() {
   const route = useRoute<RouteProp<{ bulletin: BulletinRouteParams }, 'bulletin'>>();
   const reportCardId = route.params?.reportCardId;
   const query = useReportCard(reportCardId);
+  // Which of the teacher's subjects this editor writes (C43): the course they came from, if they can still edit it.
+  const { course } = useCourse(route.params?.classId, route.params?.classCourseId);
   const card = query.data;
   const ltr = (s: string) => (language === 'ar' ? isoLTR(s) : s);
   const subtitleText = card ? `${card.student.fullName} · ${ltr(card.class)}` : undefined;
@@ -77,26 +82,32 @@ export function BulletinEditorScreen() {
       onRefresh={() => query.refetch()}
       skeleton={{ variant: 'card', count: 3 }}
     >
-      {(d: ReportCard) => <BulletinForm key={d.id} card={d} />}
+      {(d: ReportCard) => <BulletinForm key={d.id} card={d} courseSubjectId={course?.subjectId} />}
     </Screen>
   );
 }
 
-function BulletinForm({ card }: { card: ReportCard }) {
+function BulletinForm({ card, courseSubjectId }: { card: ReportCard; courseSubjectId?: string }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const { language } = useLanguage();
   const toast = useToast();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
-  const edit = card.edit;
+  const editable = card.editableSubjectIds ?? [];
+  const subjectId = courseSubjectId && editable.includes(courseSubjectId) ? courseSubjectId : (editable[0] ?? courseSubjectId);
+  const ownSubject = card.subjects.find(s => s.subjectId === subjectId);
+  const otherIds = editable.filter(id => id !== subjectId);
+  const status = card.status;
+  const isHomeroom = card.isHomeroom === true;
   const update = useUpdateComments(card.id);
   const submit = useSubmitReportCard(card.id);
   const pdf = useReportCardPdf();
   const [form, setForm] = useState<Form>({
-    subjectComment: edit?.subjectComment ?? '',
-    homeroomComment: edit?.homeroomComment ?? '',
-    conduct: edit?.conduct ?? null,
-    effort: edit?.effort ?? null,
+    subjectComment: ownSubject?.comment ?? card.subjectComment ?? '',
+    others: Object.fromEntries(otherIds.map(id => [id, card.subjects.find(s => s.subjectId === id)?.comment ?? ''])),
+    homeroomComment: card.homeroomComment ?? card.homeroom.comment ?? '',
+    conduct: parseMention(card.conduct),
+    effort: parseMention(card.effort),
   });
   const [flagged, setFlagged] = useState<Record<string, boolean>>({});
   const ltr = (s: string) => (language === 'ar' ? isoLTR(s) : s);
@@ -105,12 +116,12 @@ function BulletinForm({ card }: { card: ReportCard }) {
   const avg = (n: number | null | undefined) => (n == null ? '–' : formatAverage(n, language));
   const hairline = { borderTopWidth: theme.layout.hairline, borderTopColor: theme.colors.border };
 
-  if (!edit) {
-    // A teacher always gets `edit`; anything else is not this screen's card.
+  if (!status || !subjectId || !ownSubject) {
+    // A teacher always gets the flat teacher fields; anything else is not this screen's card.
     return <EmptyState icon="file-text" title={t('reportCardsTeacher.missingTitle')} message={t('reportCardsTeacher.missingBody')} testID="bulletin.missing" />;
   }
 
-  const locked = !edit.editable;
+  const locked = editable.length === 0;
   const busy = update.isPending || submit.isPending;
   const firstName = card.student.fullName.split(' ')[0];
   const set = (patch: Partial<Form>) => {
@@ -119,13 +130,13 @@ function BulletinForm({ card }: { card: ReportCard }) {
   };
 
   const body = (): UpdateCommentsRequest => ({
-    subjectId: edit.subjectId,
+    subjectId,
     subjectComment: form.subjectComment.trim(),
-    ...(edit.isHomeroom
+    ...(isHomeroom
       ? {
           homeroomComment: form.homeroomComment.trim(),
-          ...(form.conduct ? { conduct: form.conduct } : {}),
-          ...(form.effort ? { effort: form.effort } : {}),
+          ...(form.conduct ? { conduct: mentionWire(form.conduct) ?? undefined } : {}),
+          ...(form.effort ? { effort: mentionWire(form.effort) ?? undefined } : {}),
         }
       : {}),
   });
@@ -138,18 +149,21 @@ function BulletinForm({ card }: { card: ReportCard }) {
     toast.show({ tone: 'error', message: t(errorMessageKey(e)) });
   };
 
+  // One PATCH per subject she teaches in this class (the first also carries the homeroom fields).
   const save = (then?: () => void) =>
-    update.mutate(body(), {
-      onSuccess: () => {
-        if (then) {
-          then();
-        } else {
-          haptics.light();
-          toast.show({ tone: 'success', message: t('reportCardsTeacher.editor.savedToast') });
-        }
-      },
-      onError: fail,
-    });
+    (async () => {
+      await update.mutateAsync(body());
+      for (const id of otherIds) {
+        await update.mutateAsync({ subjectId: id, subjectComment: (form.others[id] ?? '').trim() });
+      }
+    })().then(() => {
+      if (then) {
+        then();
+      } else {
+        haptics.light();
+        toast.show({ tone: 'success', message: t('reportCardsTeacher.editor.savedToast') });
+      }
+    }, fail);
 
   const send = () =>
     submit.mutate(undefined, {
@@ -162,14 +176,16 @@ function BulletinForm({ card }: { card: ReportCard }) {
     });
 
   const missingComments = (): string | null => {
-    if (!form.subjectComment.trim() || (edit.isHomeroom && !form.homeroomComment.trim())) {
+    const otherMissing = otherIds.find(id => !(form.others[id] ?? '').trim());
+    if (!form.subjectComment.trim() || otherMissing || (isHomeroom && !form.homeroomComment.trim())) {
       setFlagged({
         subjectComment: !form.subjectComment.trim(),
-        homeroomComment: edit.isHomeroom && !form.homeroomComment.trim(),
+        ...(otherMissing ? { [`other.${otherMissing}`]: true } : {}),
+        homeroomComment: isHomeroom && !form.homeroomComment.trim(),
       });
-      return edit.isHomeroom ? t('reportCardsTeacher.editor.needBoth') : t('reportCardsTeacher.editor.needOne', { subject: edit.subjectName });
+      return isHomeroom ? t('reportCardsTeacher.editor.needBoth') : t('reportCardsTeacher.editor.needOne', { subject: ownSubject.name });
     }
-    if (edit.isHomeroom && (!form.conduct || !form.effort)) {
+    if (isHomeroom && (!form.conduct || !form.effort)) {
       setFlagged({ conduct: !form.conduct, effort: !form.effort });
       return t('reportCardsTeacher.editor.needConduct');
     }
@@ -215,7 +231,7 @@ function BulletinForm({ card }: { card: ReportCard }) {
             <Text variant="body" weight={700} style={styles.shrink}>
               {card.student.fullName}
             </Text>
-            <StatusBadge label={t(statusKey(edit.status))} tone={STATUS_TONE[edit.status]} testID="bulletin.status" />
+            <StatusBadge label={t(statusKey(status))} tone={STATUS_TONE[status]} testID="bulletin.status" />
           </View>
           <Text variant="caption" color="textMuted">
             {`${t('reportCardsTeacher.editor.studentId')}: ${ltr(card.student.studentNo)}`}
@@ -252,22 +268,22 @@ function BulletinForm({ card }: { card: ReportCard }) {
           </View>
         )}
         {card.subjects.map((s, i) => {
-          const own = s.code === edit.subjectId;
+          const own = s.subjectId === subjectId;
           return (
             <View
-              key={s.code ?? `${s.name}-${i}`}
+              key={s.subjectId ?? `${s.name}-${i}`}
               accessible
               accessibilityLabel={`${s.name}, ${s.teacher}, ${t('reportCardsTeacher.editor.mark')} ${avg(s.mark)}, ${t('reportCardsTeacher.editor.classAvg')} ${avg(s.classAverage)}`}
               style={[styles.subjectRow, { paddingHorizontal: theme.space[4], paddingVertical: theme.space[3], gap: theme.space[3] }, hairline]}
-              testID={`bulletin.subject.${s.code ?? i}`}
+              testID={`bulletin.subject.${s.subjectId ?? i}`}
             >
-              <SubjectAvatar code={s.code ?? s.name.slice(0, 2)} size={32} />
+              <SubjectAvatar code={s.name.slice(0, 2)} size={32} />
               <View style={styles.flex}>
                 <Text variant="body" weight={own ? 800 : 700} color={own ? 'accent' : 'text'}>
                   {s.name}
                 </Text>
                 <Text variant="caption" color="textMuted">
-                  {s.code === 'PE' ? `${s.teacher} · ${t('reportCardsTeacher.editor.notCounted')}` : s.teacher}
+                  {s.counted === false ? `${s.teacher} · ${t('reportCardsTeacher.editor.notCounted')}` : s.teacher}
                 </Text>
                 {large ? (
                   <View style={[styles.subjectRow, styles.wrap, { columnGap: theme.space[3], marginTop: theme.space[1] }]}>
@@ -321,13 +337,13 @@ function BulletinForm({ card }: { card: ReportCard }) {
       <View style={{ gap: theme.space[3] }}>
         <TextArea
           label={t('reportCardsTeacher.editor.subjectCommentLabel', {
-            subject: edit.subjectName,
-            teacher: card.subjects.find(s => s.code === edit.subjectId)?.teacher ?? '',
+            subject: ownSubject.name,
+            teacher: ownSubject.teacher ?? '',
           })}
           value={form.subjectComment}
           onChange={v => set({ subjectComment: v })}
           maxLength={REPORT_COMMENT_MAX}
-          placeholder={t('reportCardsTeacher.editor.subjectCommentPlaceholder', { name: firstName, subject: edit.subjectName })}
+          placeholder={t('reportCardsTeacher.editor.subjectCommentPlaceholder', { name: firstName, subject: ownSubject.name })}
           readOnly={locked}
           error={flagged.subjectComment ? t('common.required') : undefined}
           testID="bulletin.subjectComment"
@@ -335,7 +351,25 @@ function BulletinForm({ card }: { card: ReportCard }) {
         {locked ? null : <QuickComments value={form.subjectComment} onChange={v => set({ subjectComment: v })} testID="bulletin.quick.subject" />}
       </View>
 
-      {edit.isHomeroom ? (
+      {otherIds.map(id => {
+        const other = card.subjects.find(x => x.subjectId === id);
+        return (
+          <View key={id} style={{ gap: theme.space[3] }}>
+            <TextArea
+              label={t('reportCardsTeacher.editor.subjectCommentLabel', { subject: other?.name ?? '', teacher: other?.teacher ?? '' })}
+              value={form.others[id] ?? ''}
+              onChange={v => set({ others: { ...form.others, [id]: v } })}
+              maxLength={REPORT_COMMENT_MAX}
+              placeholder={t('reportCardsTeacher.editor.subjectCommentPlaceholder', { name: firstName, subject: other?.name ?? '' })}
+              error={flagged[`other.${id}`] ? t('common.required') : undefined}
+              testID={`bulletin.subjectComment.${id}`}
+            />
+            <QuickComments value={form.others[id] ?? ''} onChange={v => set({ others: { ...form.others, [id]: v } })} testID={`bulletin.quick.subject.${id}`} />
+          </View>
+        );
+      })}
+
+      {isHomeroom ? (
         <View style={{ gap: theme.space[3] }}>
           <TextArea
             label={t('reportCardsTeacher.editor.homeroomCommentLabel', { teacher: card.homeroom.name })}
@@ -388,8 +422,8 @@ function BulletinForm({ card }: { card: ReportCard }) {
           tone="success"
           icon="lock"
           title={
-            edit.status === 'approved'
-              ? t('reportCardsTeacher.editor.lockedApproved', { name: edit.approvedBy ?? card.coordinator })
+            status === 'approved'
+              ? t('reportCardsTeacher.editor.lockedApproved', { name: card.coordinator })
               : t('reportCardsTeacher.editor.lockedSubmitted', { name: card.coordinator })
           }
           testID="bulletin.locked"
@@ -423,7 +457,7 @@ function BulletinForm({ card }: { card: ReportCard }) {
         disabled={pdf.isPending}
         testID="bulletin.preview"
       />
-      {edit.status === 'approved' ? null : (
+      {status === 'approved' ? null : (
         <Text variant="caption" color="textMuted" align="center">
           {t('reportCardsTeacher.editor.draftNote')}
         </Text>

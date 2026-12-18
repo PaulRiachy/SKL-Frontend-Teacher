@@ -39,6 +39,8 @@ const QUICK_COMMENTS = ['well', 'redo', 'steps'] as const;
 
 export interface ReviewSheetProps {
   homeworkId: string;
+  /** The homework's title (the backend's hand-in has no header, C43). */
+  title: string;
   /** null = closed. */
   student: HomeworkStudentRow | null;
   /** YYYY-MM-DD, for the "not handed in" card. */
@@ -48,7 +50,7 @@ export interface ReviewSheetProps {
   onOpenFiles: (items: ViewerItem[], index: number) => void;
 }
 
-export function ReviewSheet({ homeworkId, student, dueDate, onClose, onOpenFiles }: ReviewSheetProps) {
+export function ReviewSheet({ homeworkId, title, student, dueDate, onClose, onOpenFiles }: ReviewSheetProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   const { language } = useLanguage();
@@ -77,7 +79,7 @@ export function ReviewSheet({ homeworkId, student, dueDate, onClose, onOpenFiles
       setRedoing(false);
       return;
     }
-    const key = sub ? `${sub.studentId}|${sub.submissionId ?? ''}` : null;
+    const key = sub ? `${student?.studentId ?? ''}|${sub.submissionId ?? ''}` : null;
     if (sub && key !== filledFor.current) {
       filledFor.current = key;
       setMark(sub.mark == null ? '' : formatNumber(sub.mark, 'en'));
@@ -86,7 +88,7 @@ export function ReviewSheet({ homeworkId, student, dueDate, onClose, onOpenFiles
       setRedoing(false);
       setError(undefined);
     }
-  }, [visible, sub]);
+  }, [visible, sub, student?.studentId]);
 
   const firstName = (student?.fullName ?? '').split(' ')[0] ?? '';
   const max = sub?.maxMark ?? 0;
@@ -222,7 +224,7 @@ export function ReviewSheet({ homeworkId, student, dueDate, onClose, onOpenFiles
               </Text>
               {sub ? (
                 <Text variant="caption" color="textMuted">
-                  {sub.title}
+                  {title}
                 </Text>
               ) : null}
             </View>
@@ -252,7 +254,7 @@ export function ReviewSheet({ homeworkId, student, dueDate, onClose, onOpenFiles
                 {t(duePhase(dueDate, now) === 'past' ? 'homeworkReview.review.missingTitle' : 'homeworkReview.review.notYetTitle')}
               </Text>
               <Text variant="caption" color="textMuted">
-                {t('homeworkReview.review.dueFor', { date: dayText(sub.dueDate) })}
+                {t('homeworkReview.review.dueFor', { date: dayText(dueDate) })}
               </Text>
             </View>
           ) : redoing ? (
@@ -295,7 +297,7 @@ export function ReviewSheet({ homeworkId, student, dueDate, onClose, onOpenFiles
                   </Text>
                   {sub.history.map(h => (
                     <Text key={h.submissionId} variant="caption" color="textMuted">
-                      {t('homeworkReview.review.historyLine', { date: dayText(h.submittedAt), reason: h.reason })}
+                      {t('homeworkReview.review.historyLine', { date: dayText(h.submittedAt), reason: h.redoReason ?? '' })}
                     </Text>
                   ))}
                 </View>

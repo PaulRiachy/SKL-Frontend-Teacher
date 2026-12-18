@@ -508,6 +508,7 @@ export function ClassAgendaScreen() {
         visible={!!adding}
         classId={classId}
         group={group}
+        classCourseId={route.params?.classCourseId}
         date={selected}
         entries={shown?.days.find(d => d.date === selected)?.entries ?? []}
         period={adding?.period}

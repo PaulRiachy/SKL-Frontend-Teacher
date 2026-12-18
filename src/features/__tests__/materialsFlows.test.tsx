@@ -117,7 +117,7 @@ const LINK_OR_FILE = 'mat-501';
 async function openClassMaterials() {
   await press('drawer.item.materials');
   await waitFor(() => expect(has('materialsPicker.list')).toBe(true), 5000);
-  await press(`materialsPicker.class.${GROUP}.open`);
+  await press(`materialsPicker.class.cc-${GROUP}-M.open`);
   await waitFor(() => expect(has('classMaterials.list')).toBe(true), 5000);
 }
 
@@ -212,7 +212,7 @@ it('empty class materials show the empty state', async () => {
   await press('drawer.item.materials');
   await waitFor(() => expect(has('materialsPicker.list') || has('materialsPicker.empty')).toBe(true), 5000);
   if (has('materialsPicker.list')) {
-    await press(`materialsPicker.class.${GROUP}.open`);
+    await press(`materialsPicker.class.cc-${GROUP}-M.open`);
   }
   await waitFor(() => expect(has('classMaterials.empty') || has('materialsPicker.empty')).toBe(true), 5000);
 });

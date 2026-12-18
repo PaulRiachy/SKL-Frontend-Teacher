@@ -11,8 +11,8 @@ describe('teacher gradebook', () => {
   it('picker → EB9 B → new draft (weight check) → a score → unpublish and publish', async () => {
     await start();
     await openFromDrawer('gradebook');
-    await visible('gradebookPicker.class.cls-eb9b.open');
-    await element(by.id('gradebookPicker.class.cls-eb9b.open')).tap();
+    await visible('gradebookPicker.class.cc-cls-eb9b-M.open');
+    await element(by.id('gradebookPicker.class.cc-cls-eb9b-M.open')).tap();
     await visible('gradebook.hero');
     await expect(element(by.id('gradebook.assessment.asm-99.status'))).toExist();
 

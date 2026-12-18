@@ -49,13 +49,18 @@ export function ClassReportCardsScreen() {
     );
   }
 
-  const chips = (classes.data?.classes ?? []).map(c => ({
-    key: c.classId,
-    label: c.isHomeroom ? t('reportCardsTeacher.homeroomChip', { group: ltr(c.group) }) : ltr(c.group),
+  // One chip per course (class + subject): S1 B appears twice for a two-subject teacher, so the key is the course.
+  const rows = classes.data?.classes ?? [];
+  const chips = rows.map(c => ({
+    key: c.classCourseId,
+    label:
+      (c.isHomeroom ? t('reportCardsTeacher.homeroomChip', { group: ltr(c.group) }) : ltr(c.group)) +
+      (rows.filter(r => r.classId === c.classId).length > 1 ? ` · ${c.subjectName}` : ''),
   }));
+  const activeCourse = route.params?.classCourseId ?? rows.find(r => r.classId === classId)?.classCourseId;
 
   const open = (reportCardId: string) => {
-    const params: BulletinRouteParams = { reportCardId, classId };
+    const params: BulletinRouteParams = { reportCardId, classId, classCourseId: route.params?.classCourseId };
     navigation.navigate(BULLETIN_ROUTE[stack], params);
   };
 
@@ -70,16 +75,18 @@ export function ClassReportCardsScreen() {
       skeleton={{ variant: 'list', count: 6 }}
     >
       {(d: ClassReportCards) => {
-        const due = formatDay(d.commentsDueAt, language);
-        const release = formatDay(d.releaseAt, language);
+        const due = d.commentsDueAt ? formatDay(d.commentsDueAt, language) : null;
+        const release = d.releaseAt ? formatDay(d.releaseAt, language) : null;
         const fraction = d.summary.total === 0 ? 0 : d.summary.approved / d.summary.total;
         return (
           <View style={{ gap: theme.space[4] }}>
             {chips.length > 1 ? (
               <FilterChips
                 options={chips}
-                value={classId}
-                onChange={id => navigation.setParams({ classId: id } as Partial<ReportCardsRouteParams>)}
+                value={activeCourse ?? ''}
+                onChange={id =>
+                  navigation.setParams({ classId: rows.find(r => r.classCourseId === id)?.classId, classCourseId: id } as Partial<ReportCardsRouteParams>)
+                }
                 accessibilityLabel={t('reportCardsTeacher.classChipsLabel')}
                 testID="reportCards.classes"
               />
@@ -92,9 +99,11 @@ export function ClassReportCardsScreen() {
                     total: formatNumber(d.summary.total, language),
                   })}
                 </Text>
-                <Text variant="caption" color="textMuted">
-                  {t('reportCardsTeacher.dates', { due, release })}
-                </Text>
+                {due && release ? (
+                  <Text variant="caption" color="textMuted">
+                    {t('reportCardsTeacher.dates', { due, release })}
+                  </Text>
+                ) : null}
                 <ProgressBar
                   value={fraction}
                   color="success"

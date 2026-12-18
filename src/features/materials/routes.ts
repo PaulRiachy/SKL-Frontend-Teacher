@@ -15,6 +15,8 @@ export function stackOf(routeName: string): MaterialsStack {
 
 export interface ClassMaterialsRouteParams {
   classId: string;
+  /** Which of the teacher's courses in the class (class + subject, C43). */
+  classCourseId?: string;
   /** Open the "Post to class" sheet on arrival (a "Post a material" shortcut). */
   compose?: boolean;
 }

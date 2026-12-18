@@ -10,8 +10,8 @@ describe('teacher homework', () => {
   it('picker → EB9 B → new homework → detail → remind → review and return a mark', async () => {
     await start();
     await openFromDrawer('homeworkReview');
-    await visible('homeworkPicker.class.cls-eb9b.open');
-    await element(by.id('homeworkPicker.class.cls-eb9b.open')).tap();
+    await visible('homeworkPicker.class.cc-cls-eb9b-M.open');
+    await element(by.id('homeworkPicker.class.cc-cls-eb9b-M.open')).tap();
     await visible(`classHomework.item.${HW}`);
     await expect(element(by.id(`classHomework.item.${HW}.count`))).toHaveText('7/28');
 
@@ -38,6 +38,19 @@ describe('teacher homework', () => {
     await waitFor(element(by.id(`homeworkDetail.student.${KARIM}.mark.value`)))
       .toHaveText('8')
       .withTimeout(15000);
+  });
+
+  it('C43: S1 B is taught in two subjects: the new-homework sheet has a Subject dropdown, EB9 B has none', async () => {
+    await start();
+    await openFromDrawer('homeworkReview');
+    await visible('homeworkPicker.class.cc-cls-s1b-Ph.open');
+    await element(by.id('homeworkPicker.class.cc-cls-s1b-Ph.open')).tap();
+    await visible('classHomework.empty'); // no Physics homework yet: the empty state's own button opens the sheet
+    await element(by.id('classHomework.empty.action')).tap();
+    await visible('newHomework.subject');
+    await element(by.id('newHomework.name')).replaceText('Newton laws');
+    await element(by.id('newHomework.submit')).tap();
+    await waitForText('Newton laws');
   });
 
   it('empty scenario: the picker shows its empty state', async () => {

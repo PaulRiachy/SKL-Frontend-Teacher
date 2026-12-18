@@ -8,7 +8,7 @@ import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useNavigation, useRoute, type NavigationProp, type ParamListBase, type RouteProp } from '@react-navigation/native';
-import type { ConductClassNotes, TeacherConductNote } from '@skl/shared/api/types/conduct';
+import { conductCounts, type ConductClassNotes, type TeacherConductNote } from '@skl/shared/api/types/conduct';
 import { SelectField } from '@skl/shared/components/inputs/SelectField';
 import { ConductNoteCard } from '@skl/shared/components/domain/ConductNoteCard';
 import { Screen } from '@skl/shared/components/layout/Screen';
@@ -56,10 +56,12 @@ export function TeacherConductScreen() {
       .map(c => ({ key: c.classId, label: c.group })),
   ];
 
+  // The backend's note row has no class, so the "student · class" line shows the class only when one is chosen.
+  const selectedGroup = classId === ALL ? '' : classOptions.find(o => o.key === classId)?.label ?? '';
   const summary = query.data
     ? t('conductTeacher.summary', {
-        positive: query.data.summary.positive,
-        other: query.data.summary.concern + query.data.summary.warning,
+        positive: conductCounts(query.data.items).positive,
+        other: conductCounts(query.data.items).concern + conductCounts(query.data.items).warning,
       })
     : undefined;
 
@@ -123,7 +125,7 @@ export function TeacherConductScreen() {
                   visible.map(note => (
                     <View key={note.id} style={{ gap: theme.space[1] }}>
                       <Text variant="bodySmall" weight={700} testID={`conduct.student.${note.id}`}>
-                        {t('conductTeacher.about', { student: note.studentName, group: note.className })}
+                        {selectedGroup ? t('conductTeacher.about', { student: note.studentName, group: selectedGroup }) : note.studentName}
                       </Text>
                       <ConductNoteCard note={note} testID={`conduct.note.${note.id}`} />
                     </View>

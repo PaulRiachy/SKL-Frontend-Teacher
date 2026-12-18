@@ -20,9 +20,13 @@ export function stackOf(routeName: string): ReportCardsStack {
 
 export interface ReportCardsRouteParams {
   classId: string;
+  /** Which of the teacher's courses in the class (class + subject, C43). */
+  classCourseId?: string;
 }
 
 export interface BulletinRouteParams {
   reportCardId: string;
   classId: string;
+  /** Which of the teacher's courses in the class (class + subject, C43). */
+  classCourseId?: string;
 }

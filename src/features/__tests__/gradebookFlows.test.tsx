@@ -1,8 +1,9 @@
 // C31 flows through the real AppRoot and teacher drawer on the mock backend: #51 Gradebook (drawer picker and from
 // My classes; both tabs), #52 breakdown sheet, #53 new / edit / delete, #54 Assessment detail (publish,
 // unpublish, export), #55 score sheet (decimal score, absent), a locked term.
+import { savedExports } from '@skl/shared/services/exportFile';
 import React from 'react';
-import { Alert, Linking, TextInput } from 'react-native';
+import { Alert, TextInput } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import * as Keychain from 'react-native-keychain';
 import { db } from '@skl/shared/mocks/db';
@@ -112,7 +113,7 @@ const OMAR = 'stu-1041';
 async function openFromMyClasses() {
   await press('home.today.all');
   await waitFor(() => expect(has('myClasses.list')).toBe(true), 5000);
-  await press('myClasses.class.cls-eb9b.gradebook');
+  await press('myClasses.class.cc-cls-eb9b-M.gradebook');
   await waitFor(() => expect(has('gradebook.assessments')).toBe(true), 5000);
 }
 
@@ -121,7 +122,7 @@ it('drawer → class picker → EB9 B: hero, assessments, students and the break
   await press('drawer.item.gradebook');
   await waitFor(() => expect(has('gradebookPicker.list')).toBe(true), 5000);
   expect(textsOf('gradebookPicker.header')).toContain('Select a class to grade');
-  await press('gradebookPicker.class.cls-eb9b.open');
+  await press('gradebookPicker.class.cc-cls-eb9b-M.open');
   await waitFor(() => expect(has('gradebook.hero')).toBe(true), 5000);
   expect(textsOf('gradebook.header')).toContain('Mathematics · EB9 B · 1st term');
   expect(textsOf('gradebook.hero')).toContain('13.9');
@@ -199,9 +200,8 @@ it('Assessment detail: a decimal score and an absence update the pills and the a
 
   await press('assessment.unpublish');
   await waitFor(() => expect(textsOf('assessment.status')).toContain('Draft'), 5000);
-  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   await press('assessment.export');
-  await waitFor(() => expect(open).toHaveBeenCalledWith(expect.stringContaining('EB9_B_Quiz')), 5000);
+  await waitFor(() => expect(savedExports().some(f => f.path.includes('EB9_B_Quiz') && f.path.endsWith('.csv'))).toBe(true), 5000);
   await waitFor(() => expect(screenText()).toContain('Grades exported (CSV)'));
 });
 

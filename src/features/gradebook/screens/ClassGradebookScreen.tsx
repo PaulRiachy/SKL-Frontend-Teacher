@@ -19,7 +19,7 @@ import { Card } from '@skl/shared/components/primitives/Card';
 import { SegmentedControl } from '@skl/shared/components/primitives/SegmentedControl';
 import { useCmsConfig } from '@skl/shared/features/config/api';
 import { useClassGradebook } from '@skl/shared/features/gradebook/api';
-import { useTeacherClasses } from '@skl/shared/features/teacherClasses/api';
+import { useCourse } from '@skl/shared/features/teacherClasses/api';
 import { useRole } from '@skl/shared/hooks/useRole';
 import { isoLTR, isoParts } from '@skl/shared/i18n/isoLTR';
 import { useLanguage } from '@skl/shared/i18n/I18nProvider';
@@ -39,15 +39,16 @@ export function ClassGradebookScreen() {
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const route = useRoute<RouteProp<{ gradebook: GradebookRouteParams }, 'gradebook'>>();
   const classId = route.params?.classId;
+  const { course } = useCourse(classId, route.params?.classCourseId);
+  const classCourseId = course?.classCourseId ?? route.params?.classCourseId;
   const stack = stackOf(route.name);
   const ltr = (s: string) => (language === 'ar' ? isoLTR(s) : s);
 
-  const query = useClassGradebook(classId, route.params?.termId);
-  const classes = useTeacherClasses('all');
+  const query = useClassGradebook(classId, classCourseId, route.params?.termId);
   const academic = useCmsConfig(role, language).data?.academicConfig;
   const termId = route.params?.termId ?? academic?.activeTermId;
   const term = academic?.terms?.find(x => x.termId === termId)?.label ?? '';
-  const row = classes.data?.classes.find(c => c.classId === classId);
+  const row = course;
   const group = row?.group ?? '';
 
   const [tab, setTab] = useState<Tab>('assessments');
@@ -67,7 +68,7 @@ export function ClassGradebookScreen() {
   }
 
   const openAssessment = (assessmentId: string) => {
-    const params: AssessmentRouteParams = { assessmentId, classId };
+    const params: AssessmentRouteParams = { assessmentId, classId, classCourseId };
     navigation.navigate(ASSESSMENT_ROUTE[stack], params);
   };
 
@@ -79,7 +80,7 @@ export function ClassGradebookScreen() {
       testID="gradebook"
       header={header}
       query={query}
-      onRefresh={() => Promise.all([query.refetch(), classes.refetch()])}
+      onRefresh={() => Promise.all([query.refetch()])}
       skeleton={{ variant: 'list', count: 6 }}
     >
       {(d: ClassGradebook) => (
@@ -172,7 +173,7 @@ export function ClassGradebookScreen() {
     </Screen>
     <AssessmentSheet
       visible={creating}
-      mode={{ kind: 'create', classId, termId: termId ?? '' }}
+      mode={{ kind: 'create', classId, classCourseId: classCourseId ?? '', termId: termId ?? '' }}
       subtitle={row ? t('gradebook.sheet.subtitle', { subject: row.subjectName, group: ltr(group) }) : ''}
       weightUsed={weightUsed}
       onClose={() => setCreating(false)}

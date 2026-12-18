@@ -29,6 +29,7 @@ export function AgendaPickerScreen() {
     >();
   const query = useTeacherClasses('all');
   const asked = route.params?.classId;
+  const askedCourse = route.params?.classCourseId;
   const compose = route.params?.compose;
   const date = route.params?.date;
 
@@ -37,16 +38,18 @@ export function AgendaPickerScreen() {
     if (asked) {
       navigation.setParams({
         classId: undefined,
+        classCourseId: undefined,
         compose: undefined,
         date: undefined,
       });
       navigation.navigate(AGENDA_ROUTE.agenda, {
         classId: asked,
+        classCourseId: askedCourse,
         compose,
         date,
       });
     }
-  }, [asked, compose, date, navigation]);
+  }, [asked, askedCourse, compose, date, navigation]);
 
   return (
     <Screen
@@ -69,14 +72,15 @@ export function AgendaPickerScreen() {
         <View style={{ gap: theme.space[3] }} testID="agendaPicker.list">
           {d.classes.map(c => (
             <ClassCard
-              key={c.classId}
+              key={c.classCourseId}
               item={c}
               onOpen={() =>
                 navigation.navigate(AGENDA_ROUTE.agenda, {
                   classId: c.classId,
+                  classCourseId: c.classCourseId,
                 } satisfies ClassAgendaRouteParams)
               }
-              testID={`agendaPicker.class.${c.classId}`}
+              testID={`agendaPicker.class.${c.classCourseId}`}
             />
           ))}
           <Text variant="caption" color="textMuted" align="center">

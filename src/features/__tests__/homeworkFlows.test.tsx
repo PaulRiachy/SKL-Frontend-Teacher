@@ -2,7 +2,7 @@
 // list, tags), #59 New homework (assign, validation), #60 Homework detail (counts, remind everyone pending), #61 Review a
 // submission (mark + return, mark validation, ask to redo with a reason, not-handed-in card with remind).
 import React from 'react';
-import { TextInput } from 'react-native';
+import { Alert, TextInput } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import * as Keychain from 'react-native-keychain';
 import { db } from '@skl/shared/mocks/db';
@@ -110,7 +110,7 @@ const HW = 'hw-371';
 async function openClassHomework() {
   await press('drawer.item.homeworkReview');
   await waitFor(() => expect(has('homeworkPicker.list')).toBe(true), 5000);
-  await press('homeworkPicker.class.cls-eb9b.open');
+  await press('homeworkPicker.class.cc-cls-eb9b-M.open');
   await waitFor(() => expect(has('classHomework.list')).toBe(true), 5000);
 }
 async function openDetail() {
@@ -205,13 +205,52 @@ it('new homework: a title is required, then it is assigned and listed', async ()
   await waitFor(() => expect(has(`classHomework.item.${created!.homeworkId}`)).toBe(true), 5000);
 });
 
+it('two subjects in S1 B: the sheet starts on the course she came from, and its Subject dropdown is there', async () => {
+  await signIn(DEMO_LOGINS.teacher);
+  await press('drawer.item.homeworkReview');
+  await waitFor(() => expect(has('homeworkPicker.list')).toBe(true), 5000);
+  expect(has('homeworkPicker.class.cc-cls-s1b-M.open')).toBe(true);
+  await press('homeworkPicker.class.cc-cls-s1b-Ph.open');
+  await waitFor(() => expect(has('classHomework.list') || has('classHomework.empty')).toBe(true), 5000);
+  await press(has('classHomework.new') ? 'classHomework.new' : 'classHomework.empty.action');
+  await waitFor(() => expect(has('newHomework.name')).toBe(true), 5000);
+  expect(has('newHomework.subject')).toBe(true);
+  await type('newHomework.name', 'Newton laws');
+  await press('newHomework.submit');
+  await waitFor(() => expect(screenText()).toContain('Homework assigned'), 5000);
+  expect(db.homework.find(h => h.title === 'Newton laws')).toMatchObject({ classId: 'cls-s1b', subjectCode: 'Ph' });
+});
+
+it('one subject (EB9 B): no Subject dropdown; a homework nobody handed in can be deleted, one with hand-ins cannot', async () => {
+  await signIn(DEMO_LOGINS.teacher);
+  await openClassHomework();
+  await press('classHomework.new');
+  await waitFor(() => expect(has('newHomework.name')).toBe(true), 5000);
+  expect(has('newHomework.subject')).toBe(false);
+  await type('newHomework.name', 'Temporary');
+  await press('newHomework.submit');
+  await waitFor(() => expect(screenText()).toContain('Homework assigned to EB9 B'), 5000);
+  const made = db.homework.find(h => h.title === 'Temporary')!;
+  await waitFor(() => expect(has(`classHomework.item.${made.homeworkId}`)).toBe(true), 5000);
+  await press(`classHomework.item.${made.homeworkId}`);
+  await waitFor(() => expect(has('homeworkDetail.delete')).toBe(true), 5000);
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await press('homeworkDetail.delete');
+  const buttons = alert.mock.calls[alert.mock.calls.length - 1][2] as { text: string; onPress?: () => void }[];
+  await act(async () => {
+    buttons.find(b => b.text === 'Delete')!.onPress!();
+  });
+  await waitFor(() => expect(db.homework.some(h => h.homeworkId === made.homeworkId)).toBe(false), 5000);
+  alert.mockRestore();
+});
+
 it('empty class homework shows the empty state', async () => {
   await signIn(DEMO_LOGINS.teacher);
   setMockScenario('empty');
   await press('drawer.item.homeworkReview');
   await waitFor(() => expect(has('homeworkPicker.list') || has('homeworkPicker.empty')).toBe(true), 5000);
   if (has('homeworkPicker.list')) {
-    await press('homeworkPicker.class.cls-eb9b.open');
+    await press('homeworkPicker.class.cc-cls-eb9b-M.open');
   }
   await waitFor(() => expect(has('classHomework.empty') || has('homeworkPicker.empty')).toBe(true), 5000);
 });

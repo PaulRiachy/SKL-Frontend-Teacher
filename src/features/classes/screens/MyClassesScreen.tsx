@@ -52,12 +52,12 @@ export function MyClassesScreen() {
     ...grades.map(g => ({ key: g, label: ltr(g) })),
   ];
 
-  const openClass = (classId: string) => {
-    const params: ClassDetailRouteParams = { classId };
+  const openClass = (classId: string, classCourseId: string) => {
+    const params: ClassDetailRouteParams = { classId, classCourseId };
     navigation.navigate(CLASS_DETAIL_ROUTE, params);
   };
-  const withClass = (key: string, classId: string) =>
-    knownKeys.has(key) ? () => openDrawerKey(navigation, key, { classId }) : undefined;
+  const withClass = (key: string, classId: string, classCourseId: string) =>
+    knownKeys.has(key) ? () => openDrawerKey(navigation, key, { classId, classCourseId }) : undefined;
 
   const data = query.data;
   const subtitle = data ? t('teacherClasses.subtitle', { term: ltr(data.termLabel), count: data.totalAssigned }) : undefined;
@@ -96,11 +96,11 @@ export function MyClassesScreen() {
             <View style={{ gap: theme.space[3] }} testID="myClasses.list">
               {d.classes.map(c => (
                 <ClassCard
-                  key={c.classId}
+                  key={c.classCourseId}
                   item={c}
-                  onOpen={() => openClass(c.classId)}
-                  onAttendance={withClass('attendance', c.classId)}
-                  onGradebook={() => navigation.navigate(GRADEBOOK_ROUTE.classes, { classId: c.classId })}
+                  onOpen={() => openClass(c.classId, c.classCourseId)}
+                  onAttendance={withClass('attendance', c.classId, c.classCourseId)}
+                  onGradebook={() => navigation.navigate(GRADEBOOK_ROUTE.classes, { classId: c.classId, classCourseId: c.classCourseId })}
                 />
               ))}
             </View>

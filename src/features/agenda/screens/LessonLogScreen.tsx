@@ -65,6 +65,13 @@ export function LessonLogScreen() {
   const today = beirutDay(useNow());
   const query = useLessonLog(addSchoolDays(today, -LESSON_LOG_DAYS), today);
   const classes = useTeacherClasses('all');
+  // One entry per class (its first subject): the backend's lesson row carries no group or subject.
+  const byClass = new Map<string, NonNullable<typeof classes.data>['classes'][number]>();
+  for (const c of classes.data?.classes ?? []) {
+    if (!byClass.has(c.classId)) {
+      byClass.set(c.classId, c);
+    }
+  }
   const classId = route.params?.classId;
   const [sheet, setSheet] = useState<{ slot: LessonSlot | null } | null>(null);
   const ltr = (s: string) => (language === 'ar' ? isoLTR(s) : s);
@@ -174,6 +181,9 @@ export function LessonLogScreen() {
                   <LessonRow
                     key={`${item.classId}-${item.date}-${item.period}`}
                     item={item}
+                    group={byClass.get(item.classId)?.group ?? ''}
+                    subject={byClass.get(item.classId)?.subjectName ?? ''}
+                    subjectCode={byClass.get(item.classId)?.subjectCode ?? ''}
                     onLog={() =>
                       setSheet({
                         slot: {

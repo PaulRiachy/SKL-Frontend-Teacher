@@ -21,20 +21,21 @@ export function HomeworkPickerScreen() {
   const route = useRoute<RouteProp<{ root: Partial<ClassHomeworkRouteParams> | undefined }, 'root'>>();
   const query = useTeacherClasses('all');
   const asked = route.params?.classId;
+  const askedCourse = route.params?.classCourseId;
   const compose = route.params?.compose;
 
-  const open = (classId: string, composeNow?: boolean) => {
-    const params: ClassHomeworkRouteParams = { classId, compose: composeNow };
+  const open = (classId: string, classCourseId?: string, composeNow?: boolean) => {
+    const params: ClassHomeworkRouteParams = { classId, classCourseId, compose: composeNow };
     navigation.navigate(HOMEWORK_ROUTE.homeworkReview, params);
   };
 
   // Opened for one class: go there once, then clear the params so the same request works again.
   useEffect(() => {
     if (asked) {
-      navigation.setParams({ classId: undefined, compose: undefined });
-      navigation.navigate(HOMEWORK_ROUTE.homeworkReview, { classId: asked, compose });
+      navigation.setParams({ classId: undefined, classCourseId: undefined, compose: undefined });
+      navigation.navigate(HOMEWORK_ROUTE.homeworkReview, { classId: asked, classCourseId: askedCourse, compose });
     }
-  }, [asked, compose, navigation]);
+  }, [asked, askedCourse, compose, navigation]);
 
   return (
     <Screen
@@ -48,7 +49,7 @@ export function HomeworkPickerScreen() {
       {(d: TeacherClassesResponse) => (
         <View style={{ gap: theme.space[3] }} testID="homeworkPicker.list">
           {d.classes.map(c => (
-            <ClassCard key={c.classId} item={c} onOpen={() => open(c.classId)} testID={`homeworkPicker.class.${c.classId}`} />
+            <ClassCard key={c.classCourseId} item={c} onOpen={() => open(c.classId, c.classCourseId)} testID={`homeworkPicker.class.${c.classCourseId}`} />
           ))}
           <Text variant="caption" color="textMuted" align="center">
             {t('homeworkReview.pickerFooter')}

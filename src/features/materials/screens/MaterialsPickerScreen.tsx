@@ -20,20 +20,21 @@ export function MaterialsPickerScreen() {
   const route = useRoute<RouteProp<{ root: Partial<ClassMaterialsRouteParams> | undefined }, 'root'>>();
   const query = useTeacherClasses('all');
   const asked = route.params?.classId;
+  const askedCourse = route.params?.classCourseId;
   const compose = route.params?.compose;
 
-  const open = (classId: string, composeNow?: boolean) => {
-    const params: ClassMaterialsRouteParams = { classId, compose: composeNow };
+  const open = (classId: string, classCourseId?: string, composeNow?: boolean) => {
+    const params: ClassMaterialsRouteParams = { classId, classCourseId, compose: composeNow };
     navigation.navigate(MATERIALS_ROUTE.materials, params);
   };
 
   // Opened for one class: go there once, then clear the params so the same request works again.
   useEffect(() => {
     if (asked) {
-      navigation.setParams({ classId: undefined, compose: undefined });
-      navigation.navigate(MATERIALS_ROUTE.materials, { classId: asked, compose });
+      navigation.setParams({ classId: undefined, classCourseId: undefined, compose: undefined });
+      navigation.navigate(MATERIALS_ROUTE.materials, { classId: asked, classCourseId: askedCourse, compose });
     }
-  }, [asked, compose, navigation]);
+  }, [asked, askedCourse, compose, navigation]);
 
   return (
     <Screen
@@ -47,7 +48,7 @@ export function MaterialsPickerScreen() {
       {(d: TeacherClassesResponse) => (
         <View style={{ gap: theme.space[3] }} testID="materialsPicker.list">
           {d.classes.map(c => (
-            <ClassCard key={c.classId} item={c} onOpen={() => open(c.classId)} testID={`materialsPicker.class.${c.classId}`} />
+            <ClassCard key={c.classCourseId} item={c} onOpen={() => open(c.classId, c.classCourseId)} testID={`materialsPicker.class.${c.classCourseId}`} />
           ))}
           <Text variant="caption" color="textMuted" align="center">
             {t('materials.teacher.pickerFooter')}

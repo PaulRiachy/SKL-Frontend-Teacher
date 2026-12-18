@@ -129,7 +129,7 @@ const OMAR = 'stu-1041';
 async function openClassAgenda() {
   await press('drawer.item.agenda');
   await waitFor(() => expect(has('agendaPicker.list')).toBe(true), 5000);
-  await press('agendaPicker.class.cls-eb9b.open');
+  await press('agendaPicker.class.cc-cls-eb9b-M.open');
   await waitFor(() => expect(has('classAgenda.entries')).toBe(true), 5000);
 }
 
@@ -208,6 +208,25 @@ it('Add entry: nothing filled is refused; a note alone calls only the note endpo
     'Bring a calculator',
   );
   expect(Object.keys(db.lessonLog).length).toBe(lessons);
+});
+
+it('Add entry (C43): the lesson, homework and parent note go in ONE createEntry call', async () => {
+  await signIn(DEMO_LOGINS.teacher);
+  await openClassAgenda();
+  await press('classAgenda.add');
+  await waitFor(() => expect(has('addEntry.submit')).toBe(true), 5000);
+  const lessons = Object.keys(db.lessonLog).length;
+  const homework = db.homework.length;
+  await type('addEntry.topic', 'Quadratics');
+  await type('addEntry.covered', 'Completing the square');
+  await type('addEntry.hwTitle', 'Exercise 4');
+  await type('addEntry.note', 'Bring a calculator');
+  await press('addEntry.submit');
+  await waitFor(() => expect(screenText()).toContain('Agenda updated'), 5000);
+  expect(Object.keys(db.lessonLog).length).toBe(lessons + 1);
+  expect(db.homework.length).toBe(homework + 1);
+  expect(db.homework.find(h => h.title === 'Exercise 4')).toMatchObject({ classId: 'cls-eb9b', subjectCode: 'M' });
+  expect(db.agendaNotes['cls-eb9b']['2026-11-16']).toContain('Bring a calculator');
 });
 
 it('lesson log: the missing banner, "Log now" opens #66, saving needs both fields and clears the banner', async () => {

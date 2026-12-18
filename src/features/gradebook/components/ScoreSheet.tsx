@@ -3,11 +3,11 @@
 // truncated; "12,5" works too), quick chips for the maximum and 80 % of it (they only fill the field), an Absent
 // switch (absent ≠ 0: the score is left out of the average, spec #55), optional feedback, "Save score & feedback".
 // Empty score + not absent = not marked. Out of range is checked here and by the server (422); a 409
-// CONCURRENT_EDIT refetches (the hook) and says so.
+// SCORE_CONFLICT refetches (the hook) and says so.
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { errorMessageKey } from '@skl/shared/api/errors';
+import { errorMessageKey, isAppError } from '@skl/shared/api/errors';
 import { SCORE_FEEDBACK_MAX, type AssessmentDetail, type AssessmentScore } from '@skl/shared/api/types/grades';
 import { BottomSheet } from '@skl/shared/components/overlays/BottomSheet';
 import { useToast } from '@skl/shared/components/overlays/Toast';
@@ -70,7 +70,7 @@ export function ScoreSheet({ assessment, row, onClose }: ScoreSheetProps) {
       }
     }
     save.mutate(
-      { studentId: row.studentId, score: absent ? null : value, isAbsent: absent, feedback },
+      { studentId: row.studentId, score: absent ? null : value, isAbsent: absent, feedback, editToken: row.editToken },
       {
         onSuccess: () => {
           haptics.light();
@@ -80,6 +80,10 @@ export function ScoreSheet({ assessment, row, onClose }: ScoreSheetProps) {
         onError: e => {
           haptics.error();
           toast.show({ tone: 'error', message: t(errorMessageKey(e)) });
+          // Someone else saved first (409 SCORE_CONFLICT): the hook refetches; close so the sheet reopens on the new score.
+          if (isAppError(e) && e.code === 'SCORE_CONFLICT') {
+            onClose();
+          }
         },
       },
     );

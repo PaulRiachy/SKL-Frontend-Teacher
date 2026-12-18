@@ -1,8 +1,8 @@
 // #53 New / edit assessment (prototype T `newAssessment` @2207 / `addAssessment` @2212; C31, ADR-039). Name,
 // type, "Out of" and "Weight %" (defaults 20 and 10). The type is the spec enum (FilterChips), not the
 // prototype's free text. Checks before sending: a name, a maximum above 0, a weight of 1–100 that fits in what is
-// left of the term (100 − the other assessments). Server answers land on their field: DUPLICATE_TITLE (name),
-// MAX_BELOW_SCORE (out of), WEIGHT_OVER_100 (weight); anything else is a toast. "Create as draft" (#42).
+// left of the term (100 − the other assessments). Server answers land on their field: ASSESSMENT_TITLE_EXISTS (name),
+// MAX_BELOW_SCORE (out of), ASSESSMENT_WEIGHT_BUDGET_EXCEEDED (weight); anything else is a toast. "Create as draft" (#42).
 // Edit (#44) sends only the changed fields; a draft can be deleted (#45) after a confirm. An assessment made from
 // an exam is read-only here (edited in Exams).
 import React, { useEffect, useRef, useState } from 'react';
@@ -33,7 +33,7 @@ const DEFAULT_MAX = 20;
 const DEFAULT_WEIGHT = 10;
 
 export type AssessmentSheetMode =
-  | { kind: 'create'; classId: string; termId: string }
+  | { kind: 'create'; classId: string; classCourseId: string; termId: string }
   | { kind: 'edit'; assessment: AssessmentDetail };
 
 export interface AssessmentSheetProps {
@@ -116,7 +116,7 @@ export function AssessmentSheet({ visible, mode, subtitle, weightUsed, onClose, 
     haptics.error();
     const code = isAppError(e) ? e.code : undefined;
     const field: Field | undefined =
-      code === 'DUPLICATE_TITLE' ? 'title' : code === 'MAX_BELOW_SCORE' ? 'maxScore' : code === 'WEIGHT_OVER_100' ? 'weightPct' : undefined;
+      code === 'ASSESSMENT_TITLE_EXISTS' ? 'title' : code === 'MAX_BELOW_SCORE' ? 'maxScore' : code === 'ASSESSMENT_WEIGHT_BUDGET_EXCEEDED' ? 'weightPct' : undefined;
     if (field) {
       setErrors({ [field]: t(errorMessageKey(e)) });
     } else {
@@ -132,7 +132,7 @@ export function AssessmentSheet({ visible, mode, subtitle, weightUsed, onClose, 
     }
     if (mode.kind === 'create') {
       create.mutate(
-        { ...v, type, termId: mode.termId },
+        { ...v, type, termId: mode.termId, classCourseId: mode.classCourseId },
         {
           onSuccess: () => {
             haptics.light();

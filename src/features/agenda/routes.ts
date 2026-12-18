@@ -15,6 +15,8 @@ export function agendaStackOf(routeName: string): AgendaStack {
 
 export interface ClassAgendaRouteParams {
   classId: string;
+  /** Which of the teacher's courses in the class (class + subject, C43). */
+  classCourseId?: string;
   /** A school date to open on (YYYY-MM-DD). */
   date?: string;
   /** Open the "Add entry" sheet on arrival. */
@@ -24,4 +26,6 @@ export interface ClassAgendaRouteParams {
 export interface LessonLogRouteParams {
   /** Show one class only. */
   classId?: string;
+  /** Which of the teacher's courses in the class (class + subject, C43). */
+  classCourseId?: string;
 }

@@ -115,7 +115,7 @@ const LINA = 'stu-9b03';
 async function openChecklist(classId: string) {
   await press('drawer.item.reportCards');
   await waitFor(() => expect(has('reportCardsPicker.list')).toBe(true), 5000);
-  await press(`reportCardsPicker.class.${classId}.open`);
+  await press(`reportCardsPicker.class.cc-${classId}-M.open`);
   await waitFor(() => expect(has('reportCards.students')).toBe(true), 5000);
 }
 
@@ -181,6 +181,25 @@ it('subject teacher (EB9 A): no homeroom fields, one comment is enough', async (
   expect(has('bulletin.homeroomOnly')).toBe(true);
   expect(has('bulletin.homeroomComment')).toBe(false);
   await type('bulletin.subjectComment', 'Needs to participate more.');
+  await press('bulletin.submit');
+  await waitFor(() => expect(alertSpy).toHaveBeenCalled());
+  await answerAlert(alertSpy, 'Submit now');
+  await waitFor(() => expect(textsOf(`reportCards.student.${first}`)).toContain('Submitted'), 5000);
+});
+
+it('two subjects (S1 B): a comment box per subject; submitting needs both, then goes through', async () => {
+  const alertSpy = jest.spyOn(Alert, 'alert');
+  await signIn(DEMO_LOGINS.teacher);
+  await openChecklist('cls-s1b');
+  const first = db.rosters['cls-s1b'][0].studentId;
+  await press(`reportCards.student.${first}`);
+  await waitFor(() => expect(has('bulletin.subjectComment.subj-Ph') || has('bulletin.subjectComment.subj-M')).toBe(true), 5000);
+  const other = has('bulletin.subjectComment.subj-Ph') ? 'subj-Ph' : 'subj-M';
+  await type('bulletin.subjectComment', 'Solid work in this subject.');
+  await press('bulletin.submit');
+  await waitFor(() => expect(screenText()).toContain('comment first'), 5000); // the second subject is still empty
+  expect(alertSpy).not.toHaveBeenCalled();
+  await type(`bulletin.subjectComment.${other}`, 'Keep practising the lab reports.');
   await press('bulletin.submit');
   await waitFor(() => expect(alertSpy).toHaveBeenCalled());
   await answerAlert(alertSpy, 'Submit now');

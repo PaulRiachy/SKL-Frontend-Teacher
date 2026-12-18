@@ -69,7 +69,7 @@ export function RollCallScreen() {
   const date = route.params?.date ?? today;
   const ltr = (s: string) => (language === 'ar' ? isoLTR(s) : s);
 
-  const detail = useClassDetail(classId);
+  const detail = useClassDetail(classId, undefined, route.params?.classCourseId);
   const week = useTimetableWeek(undefined, weekOf(date).start, { asTeacher: true });
   const group = detail.data?.group;
   const lessons = useMemo(
