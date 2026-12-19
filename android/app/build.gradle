@@ -125,6 +125,8 @@ tasks.matching { it.name.startsWith("createBundle") && it.name.endsWith("JsAndAs
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
+    // P09: Android 12 splash screen, backported.
+    implementation("androidx.core:core-splashscreen:1.0.1")
     // Detox (C09): from the local Maven repo in node_modules/detox/Detox-android (see the root build.gradle).
     androidTestImplementation("com.wix:detox:+")
 

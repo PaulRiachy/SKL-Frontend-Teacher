@@ -19,6 +19,8 @@ import {
   MessagesScreen,
   NotificationsScreen,
   SchoolNewsScreen,
+  AnnouncementDetailScreen,
+  NEWS_DETAIL_ROUTE,
   SettingsScreen,
   TeacherHomeScreen,
   TimetableScreen,
@@ -169,7 +171,7 @@ const BUILT: Partial<Record<TeacherDrawerKey, RoleDrawerScreen>> = {
   messages: { root: MessagesScreen, details: { [CHAT_ROUTE]: ChatScreen } },
   news: {
     root: SchoolNewsScreen,
-    details: { [viewerRouteFor('news')]: MaterialViewerScreen },
+    details: { [viewerRouteFor('news')]: MaterialViewerScreen, [NEWS_DETAIL_ROUTE]: AnnouncementDetailScreen },
   },
   settings: SettingsScreen,
   help: HelpScreen,
