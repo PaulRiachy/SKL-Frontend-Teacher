@@ -151,11 +151,62 @@ it('Swap request: a colleague and a reason are needed; the duty then shows the p
   await press('swapRequest.submit');
   await waitFor(() => expect(screenText()).toContain('Pick a colleague'));
   await pick('swapRequest.with', 'u-302');
+  await press('swapRequest.submit');
+  await waitFor(() => expect(screenText()).toContain('Pick the duty you take in exchange'));
+  await pick('swapRequest.duty', 'duty-5');
   await type('swapRequest.reason', 'Medical appointment');
   await press('swapRequest.submit');
-  await waitFor(() => expect(db.swaps).toHaveLength(1), 5000);
-  expect(db.swaps[0]).toMatchObject({ dutyId: 'duty-1', replacementTeacherId: 'u-302', status: 'pending' });
+  await waitFor(() => expect(db.swaps).toHaveLength(2), 5000);
+  expect(db.swaps[1]).toMatchObject({ dutyId: 'duty-1', replacementTeacherId: 'u-302', replacementDutyId: 'duty-5', status: 'pending' });
   await waitFor(() => expect(textsOf('examtt.duty.duty-1.swap')).toContain('pending approval'), 5000);
+});
+
+it('Swaps tab: a colleague\'s request is accepted (the coordinator decides next)', async () => {
+  await signIn(DEMO_LOGINS.teacher);
+  await press('drawer.item.examTimetable');
+  await press('examtt.tabs.mine');
+  await waitFor(() => expect(textsOf('examtt.duty.duty-3.swap')).toContain('your answer is needed'), 5000);
+  expect(has('invigilation.swap.duty-3')).toBe(false);
+  await press('examtt.tabs.swaps');
+  await waitFor(() => expect(has('swaps.swap-in-1')).toBe(true), 5000);
+  expect(textsOf('swaps.swap-in-1')).toContain('Dentist');
+  await press('swaps.swap-in-1.accept');
+  await waitFor(() => expect(db.swaps[0]).toMatchObject({ colleagueApproval: 'approved', status: 'pending', revision: 1 }), 5000);
+  await waitFor(() => expect(textsOf('swaps.swap-in-1')).toContain('Colleague: agreed'), 5000);
+  expect(has('swaps.swap-in-1.accept')).toBe(false);
+});
+
+it('Swaps tab: my own pending request is cancelled', async () => {
+  db.swaps.push({
+    id: 'swap-out-1', dutyId: 'duty-1', requesterId: 'u-301', replacementDutyId: 'duty-5', replacementTeacherId: 'u-302', reason: 'Trip',
+    status: 'pending', colleagueApproval: 'pending', coordinatorApproval: 'pending', revision: 1, requestedAt: '2026-11-22T08:00:00Z',
+    colleagueDecidedAt: null, resolvedAt: null,
+  });
+  await signIn(DEMO_LOGINS.teacher);
+  await press('drawer.item.examTimetable');
+  await press('examtt.tabs.swaps');
+
+  await waitFor(() => expect(has('swaps.swap-out-1.cancel')).toBe(true), 5000);
+  await press('swaps.swap-out-1.cancel');
+  await waitFor(() => expect(db.swaps.find(x => x.id === 'swap-out-1')?.status).toBe('cancelled'), 5000);
+});
+
+it('Swaps tab: refusing closes the request', async () => {
+  await signIn(DEMO_LOGINS.teacher);
+  await press('drawer.item.examTimetable');
+  await press('examtt.tabs.swaps');
+  await waitFor(() => expect(has('swaps.swap-in-1.refuse')).toBe(true), 5000);
+  await press('swaps.swap-in-1.refuse');
+  await waitFor(() => expect(db.swaps[0]).toMatchObject({ status: 'rejected', colleagueApproval: 'rejected' }), 5000);
+  await waitFor(() => expect(has('swaps.swap-in-1.refuse')).toBe(false), 5000);
+});
+
+it('A rejected paper shows the reason and can be uploaded again', async () => {
+  await signIn(DEMO_LOGINS.teacher);
+  await press('drawer.item.examTimetable');
+  await press('examtt.tabs.mine');
+  await waitFor(() => expect(textsOf('invigilation.paper.ex-s1pc')).toContain('The answer key is missing question 6.'), 5000);
+  expect(has('invigilation.upload.ex-s1pc')).toBe(true);
 });
 
 it('Exams: create a draft; publishing it without documents is refused, a draft with documents publishes', async () => {
@@ -175,9 +226,32 @@ it('Exams: create a draft; publishing it without documents is refused, a draft w
   await waitFor(() => expect(has(`exams.item.${made}`)).toBe(true), 5000);
   await press(`exams.item.${made}`);
   await waitFor(() => expect(has('examDetail.publish')).toBe(true), 5000);
+  await waitFor(() => expect(has('examDetail.needBoth')).toBe(true), 5000);
   await press('examDetail.publish');
-  await waitFor(() => expect(screenText()).toContain('Attach the exam document and the answer key before publishing.'), 5000);
   expect(db.teacherExams[0].status).toBe('draft');
+});
+
+it('Exam detail: a draft is edited; a reviewed exam shows the school\'s answer', async () => {
+  await signIn(DEMO_LOGINS.teacher);
+  await press('drawer.item.exams');
+  await press('exams.item.texam-3');
+  await waitFor(() => expect(has('examDetail.edit')).toBe(true), 5000);
+  await press('examDetail.edit');
+  await waitFor(() => expect(has('createExam.name')).toBe(true), 5000);
+  await type('createExam.name', '1st term exam (v2)');
+  await press('createExam.submit');
+  await waitFor(() => expect(db.teacherExams.find(e => e.id === 'texam-3')?.title).toBe('1st term exam (v2)'), 5000);
+  expect(db.teacherExams.find(e => e.id === 'texam-3')?.files).toHaveLength(2);
+  await waitFor(() => expect(screenText()).toContain('Exam updated'), 5000);
+});
+
+it('Exam detail: the CMS review result and reason show on a published exam', async () => {
+  await signIn(DEMO_LOGINS.teacher);
+  await press('drawer.item.exams');
+  await press('exams.item.texam-2');
+  await waitFor(() => expect(has('examDetail.review')).toBe(true), 5000);
+  expect(textsOf('examDetail.review')).toContain('Rejected by the school');
+  expect(textsOf('examDetail.review.reason')).toContain('Question 4 has two correct answers.');
 });
 
 it('Exam detail: the 1st term exam publishes; a published exam opens Grading, which says "not ready"', async () => {

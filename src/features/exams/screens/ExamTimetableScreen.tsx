@@ -13,6 +13,7 @@ import {
   type InvigilationDuty,
   type InvigilationsResponse,
   type PaperTask,
+  type SwapRequestsResponse,
   type TeacherExamItem,
 } from '@skl/shared/api/types/exams';
 import { ListGroup } from '@skl/shared/components/data-display/ListGroup';
@@ -25,7 +26,7 @@ import { Card } from '@skl/shared/components/primitives/Card';
 import { SegmentedControl } from '@skl/shared/components/primitives/SegmentedControl';
 import { StatusBadge, type StatusTone } from '@skl/shared/components/primitives/StatusBadge';
 import { Text } from '@skl/shared/components/primitives/Text';
-import { useExamTimetable, useInvigilations } from '@skl/shared/features/exams/api';
+import { useExamTimetable, useInvigilations, useMySwaps } from '@skl/shared/features/exams/api';
 import { useNow } from '@skl/shared/hooks/useNow';
 import { useLanguage } from '@skl/shared/i18n/I18nProvider';
 import { isoLTR } from '@skl/shared/i18n/isoLTR';
@@ -33,12 +34,13 @@ import { addToDeviceCalendar } from '@skl/shared/services/deviceCalendar';
 import { useTheme } from '@skl/shared/theme';
 import { beirutDay, daysBetween, formatDay, formatTimeRange } from '@skl/shared/utils/dates';
 import { haptics } from '@skl/shared/utils/haptics';
+import { SwapRequestsPanel } from '../components/SwapRequestsPanel';
 import { SwapSheet } from '../components/SwapSheet';
 import { UploadPaperSheet } from '../components/UploadPaperSheet';
 
-type Tab = 'schedule' | 'mine';
+type Tab = 'schedule' | 'mine' | 'swaps';
 
-const PAPER_TONE: Record<PaperTask['status'], StatusTone> = { toUpload: 'warning', awaitingReview: 'info', approved: 'success' };
+const PAPER_TONE: Record<PaperTask['status'], StatusTone> = { pending: 'warning', awaitingReview: 'info', approved: 'success', rejected: 'danger' };
 
 export function groupByDate(items: TeacherExamItem[]): { date: string; items: TeacherExamItem[] }[] {
   const out: { date: string; items: TeacherExamItem[] }[] = [];
@@ -60,7 +62,11 @@ export function ExamTimetableTeacherScreen() {
   const [swapping, setSwapping] = useState<InvigilationDuty | null>(null);
   const timetable = useExamTimetable(undefined, { asTeacher: true });
   const mine = useInvigilations();
-  const active = (tab === 'schedule' ? timetable : mine) as unknown as ScreenQuery<ExamTimetable | InvigilationsResponse>;
+  const swaps = useMySwaps();
+  const active = (tab === 'schedule' ? timetable : tab === 'mine' ? mine : swaps) as unknown as ScreenQuery<
+    ExamTimetable | InvigilationsResponse | SwapRequestsResponse
+  >;
+  const incomingIds = new Set((swaps.data?.incoming ?? []).map(x => x.id));
   const tabs = (
     <SegmentedControl<Tab>
       testID="examtt.tabs"
@@ -68,6 +74,7 @@ export function ExamTimetableTeacherScreen() {
       segments={[
         { key: 'schedule', label: t('invig.tabs.schedule') },
         { key: 'mine', label: t('invig.tabs.mine') },
+        { key: 'swaps', label: t('invig.tabs.swaps') },
       ]}
       value={tab}
       onChange={setTab}
@@ -76,11 +83,13 @@ export function ExamTimetableTeacherScreen() {
   return (
     <>
       <Screen testID="examtt" header={{ title: t('invig.title') }} top={tabs} query={active} skeleton={{ variant: 'card', count: 3 }}>
-        {(d: ExamTimetable | InvigilationsResponse) =>
+        {(d: ExamTimetable | InvigilationsResponse | SwapRequestsResponse) =>
           tab === 'schedule' ? (
             <ScheduleBody data={d as ExamTimetable} />
+          ) : tab === 'mine' ? (
+            <MineBody data={d as InvigilationsResponse} incomingIds={incomingIds} onUpload={setUploading} onSwap={setSwapping} />
           ) : (
-            <MineBody data={d as InvigilationsResponse} onUpload={setUploading} onSwap={setSwapping} />
+            <SwapRequestsPanel data={d as SwapRequestsResponse} duties={mine.data?.duties ?? []} onEdit={setSwapping} />
           )
         }
       </Screen>
@@ -144,11 +153,13 @@ function ScheduleBody({ data }: { data: ExamTimetable }) {
 
 interface MineBodyProps {
   data: InvigilationsResponse;
+  /** Swap requests made to me: their duty can't be swapped again from here. */
+  incomingIds: Set<string>;
   onUpload: (task: PaperTask) => void;
   onSwap: (duty: InvigilationDuty) => void;
 }
 
-function MineBody({ data, onUpload, onSwap }: MineBodyProps) {
+function MineBody({ data, incomingIds, onUpload, onSwap }: MineBodyProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   const { language } = useLanguage();
@@ -172,15 +183,16 @@ function MineBody({ data, onUpload, onSwap }: MineBodyProps) {
     if (!s) {
       return null;
     }
-    const key = s.status === 'approved' ? 'swapApproved' : s.status === 'declined' ? 'swapDeclined' : 'swapPending';
-    const tone = s.status === 'approved' ? 'success' : s.status === 'declined' ? 'danger' : 'warning';
+    const incoming = incomingIds.has(s.id);
+    const key = s.status === 'approved' ? 'swapApproved' : s.status === 'rejected' ? 'swapDeclined' : incoming ? 'swapIncoming' : 'swapPending';
+    const tone = s.status === 'approved' ? 'success' : s.status === 'rejected' ? 'danger' : 'warning';
     return (
       <View
         style={[styles.swapBar, { backgroundColor: theme.colors[`${tone}Soft`], borderRadius: theme.radius.badge, padding: theme.space[3] }]}
         testID={`examtt.duty.${d.dutyId}.swap`}
       >
         <Text variant="bodySmall" weight={700} style={{ color: theme.colors[`${tone}On`] }}>
-          {t(`invig.duty.${key}`, { name: s.replacementName })}
+          {t(`invig.duty.${key}`)}
         </Text>
       </View>
     );
@@ -198,12 +210,16 @@ function MineBody({ data, onUpload, onSwap }: MineBodyProps) {
               <StatusBadge label={t(`invig.paper.status.${task.status}`)} tone={PAPER_TONE[task.status]} />
             </View>
             <Text variant="caption" color="textMuted">
-              {task.status === 'toUpload'
+              {task.status === 'pending'
                 ? t('invig.paper.dueLine', { reviewer: task.reviewer ?? '—', date: ltr(formatDay(task.dueDate, language, 'medium')) })
-                : t('invig.paper.reviewLine', { reviewer: task.reviewer ?? '—' })}
+                : task.status === 'rejected'
+                  ? task.rejectionReason
+                    ? t('invig.paper.rejectedLine', { reviewer: task.reviewer ?? '—', reason: task.rejectionReason })
+                    : t('invig.paper.rejectedNoReason', { reviewer: task.reviewer ?? '—' })
+                  : t('invig.paper.reviewLine', { reviewer: task.reviewer ?? '—' })}
             </Text>
-            {task.status === 'toUpload' ? (
-              <Button label={t('invig.paper.upload')} icon="paperclip" onPress={() => onUpload(task)} testID={`invigilation.upload.${task.examSessionItemId}`} />
+            {task.status === 'pending' || task.status === 'rejected' ? (
+              <Button label={t(task.status === 'rejected' ? 'invig.paper.reupload' : 'invig.paper.upload')} icon="paperclip" onPress={() => onUpload(task)} testID={`invigilation.upload.${task.examSessionItemId}`} />
             ) : null}
           </View>
         </Card>
@@ -246,7 +262,7 @@ function MineBody({ data, onUpload, onSwap }: MineBodyProps) {
                 }}
                 testID={`invigilation.calendar.${duty.dutyId}`}
               />
-              {duty.swap?.status === 'approved' ? null : (
+              {duty.swap?.status === 'approved' || (duty.swap?.status === 'pending' && incomingIds.has(duty.swap.id)) ? null : (
                 <Button
                   label={t(duty.swap?.status === 'pending' ? 'invig.duty.editSwap' : 'invig.duty.requestSwap')}
                   icon="arrow-left-right"

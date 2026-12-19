@@ -1,4 +1,5 @@
-// C37: #19/#72 the exam timetable tabs, #74 Swap request (colleague + reason), #75 Exams → #76 Create exam, #77 Exam
+// C37 + C44: #19/#72 the exam timetable tabs, #74 Swap request (colleague + their duty + reason), the Swaps tab
+// (accept a colleague's request), #75 Exams → #76 Create exam, #77 Exam
 // detail (a draft with documents publishes), #78 Grading ("not ready"), #79 Reports (class chip) and #38 Contact support.
 import { by, element, waitFor } from 'detox';
 import { openFromDrawer, scrollTo, start, visible } from './helpers';
@@ -24,9 +25,26 @@ describe('teacher exams, invigilation, reports and support', () => {
     await element(by.id('swapRequest.with')).tap();
     await visible('swapRequest.with.option.u-302');
     await element(by.id('swapRequest.with.option.u-302')).tap();
+    await element(by.id('swapRequest.submit')).tap();
+    await waitForText('Pick the duty you take in exchange');
+    await element(by.id('swapRequest.duty')).tap();
+    await visible('swapRequest.duty.option.duty-5');
+    await element(by.id('swapRequest.duty.option.duty-5')).tap();
     await element(by.id('swapRequest.reason')).replaceText('Medical appointment');
     await element(by.id('swapRequest.submit')).tap();
     await visible('examtt.duty.duty-1.swap');
+  });
+
+  it('swaps tab: accept the colleague\'s request, the coordinator decides next', async () => {
+    await start();
+    await openFromDrawer('examTimetable');
+    await element(by.id('examtt.tabs.swaps')).tap();
+    await visible('swaps.swap-in-1');
+    await element(by.id('swaps.swap-in-1.accept')).tap();
+    await waitForText('You accepted. The coordinator decides next.');
+    await waitFor(element(by.id('swaps.swap-in-1.accept')))
+      .not.toExist()
+      .withTimeout(10000);
   });
 
   it('exams: create a draft, publish the 1st term exam, grading says not ready', async () => {

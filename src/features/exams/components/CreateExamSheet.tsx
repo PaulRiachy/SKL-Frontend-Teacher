@@ -1,14 +1,14 @@
-// #76 Create exam (prototype T createExam @2275 / addExam @2284). Title, class, question type (MCQ | Essay | Mixed),
+// #76 Create exam (C44: also edits a draft, `exam` prop) (prototype T createExam @2275 / addExam @2284). Title, class, question type (MCQ | Essay | Mixed),
 // number of questions, an optional date and the optional exam document and answer key (PDF, uploaded first as purposes
 // examPaper / answerKey). "Multiple-choice questions are auto-graded; essay questions are graded manually." Always saved
-// as a draft: publishing needs the document and, except for an essay, the answer key (#77). Server field errors (422)
+// as a draft: publishing needs the document and the answer key (#77, any type since C44); a file goes up only with the other one. Server field errors (422)
 // land on their field.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { errorMessageKey, isAppError } from '@skl/shared/api/errors';
 import type { LocalFile } from '@skl/shared/api/files';
-import { EXAM_QUESTIONS_MAX, EXAM_TITLE_MAX, type TeacherExamType } from '@skl/shared/api/types/exams';
+import { EXAM_QUESTIONS_MAX, EXAM_TITLE_MAX, type TeacherExamDetail, type TeacherExamType } from '@skl/shared/api/types/exams';
 import { SelectField } from '@skl/shared/components/inputs/SelectField';
 import { BottomSheet } from '@skl/shared/components/overlays/BottomSheet';
 import { useToast } from '@skl/shared/components/overlays/Toast';
@@ -54,11 +54,13 @@ export function examDays(now: Date, count: number): string[] {
 export interface CreateExamSheetProps {
   visible: boolean;
   onClose: () => void;
-  /** Called after a successful create. */
+  /** Called after a successful create or edit. */
   onCreated?: () => void;
+  /** C44: a draft to edit (PUT). Its term and class are fixed; files change only when both are picked again. */
+  exam?: TeacherExamDetail;
 }
 
-export function CreateExamSheet({ visible, onClose, onCreated }: CreateExamSheetProps) {
+export function CreateExamSheet({ visible, onClose, onCreated, exam }: CreateExamSheetProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   const { language } = useLanguage();
@@ -85,16 +87,18 @@ export function CreateExamSheet({ visible, onClose, onCreated }: CreateExamSheet
     const opened = visible && !wasVisible.current;
     wasVisible.current = visible;
     if (opened) {
-      setTitle('');
-      setClassId(classes.data?.classes[0]?.classCourseId ?? null);
-      setType('mcq');
-      setQuestions('10');
-      setDate(NO_DATE);
+      setTitle(exam?.title ?? '');
+      setClassId(
+        (exam ? classes.data?.classes.find(c => c.classId === exam.classId)?.classCourseId : undefined) ?? classes.data?.classes[0]?.classCourseId ?? null,
+      );
+      setType(exam?.type ?? 'mcq');
+      setQuestions(String(exam?.questionCount ?? 10));
+      setDate(exam?.date ?? NO_DATE);
       setPaper(null);
       setAnswerKey(null);
       setErrors({});
     }
-  }, [visible, classes.data]);
+  }, [visible, classes.data, exam]);
 
   const ltr = (s: string) => (language === 'ar' ? isoLTR(s) : s);
 
@@ -111,17 +115,33 @@ export function CreateExamSheet({ visible, onClose, onCreated }: CreateExamSheet
     if (!Number.isInteger(count) || count < 1 || count > EXAM_QUESTIONS_MAX) {
       next.questions = t('examsT.sheet.needQuestions');
     }
+    if (!!paper !== !!answerKey) {
+      next[paper ? 'key' : 'paper'] = t('examsT.sheet.bothFiles');
+    }
     setErrors(next);
-    if (Object.keys(next).length || !classId || !termId) {
+    const editTermId = exam?.termId ?? termId;
+    if (Object.keys(next).length || !classId || !editTermId) {
       haptics.error();
       return;
     }
+    const course = (classes.data?.classes ?? []).find(c => c.classCourseId === classId);
     create.mutate(
-      { classId: (classes.data?.classes ?? []).find(c => c.classCourseId === classId)?.classId ?? classId, title: name, type, questionCount: count, termId, ...(date !== NO_DATE ? { date } : {}), paper, answerKey },
+      {
+        examId: exam?.id,
+        classId: course?.classId ?? classId,
+        classCourseId: course?.classCourseId,
+        title: name,
+        type,
+        questionCount: count,
+        termId: editTermId,
+        ...(date !== NO_DATE ? { date } : {}),
+        paper,
+        answerKey,
+      },
       {
         onSuccess: () => {
           haptics.light();
-          toast.show({ tone: 'success', message: t('examsT.sheet.created') });
+          toast.show({ tone: 'success', message: t(exam ? 'examsT.sheet.saved' : 'examsT.sheet.created') });
           onCreated?.();
           onClose();
         },
@@ -146,15 +166,15 @@ export function CreateExamSheet({ visible, onClose, onCreated }: CreateExamSheet
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title={t('examsT.sheet.title')}
+      title={t(exam ? 'examsT.sheet.editTitle' : 'examsT.sheet.title')}
       variant="full"
       footer={
         <Button
-          label={t('examsT.sheet.submit')}
-          icon="plus"
+          label={t(exam ? 'examsT.sheet.save' : 'examsT.sheet.submit')}
+          icon={exam ? 'check' : 'plus'}
           onPress={submit}
           loading={create.isPending}
-          disabled={create.isPending || !termId}
+          disabled={create.isPending || !(exam?.termId ?? termId)}
           testID="createExam.submit"
         />
       }
@@ -176,6 +196,7 @@ export function CreateExamSheet({ visible, onClose, onCreated }: CreateExamSheet
           options={(classes.data?.classes ?? []).map(c => ({ key: c.classCourseId, label: `${ltr(c.group)} · ${c.subjectName}` }))}
           value={classId}
           onChange={setClassId}
+          readOnly={!!exam}
           error={errors.classId}
           requirement="required"
           testID="createExam.class"
@@ -206,6 +227,7 @@ export function CreateExamSheet({ visible, onClose, onCreated }: CreateExamSheet
           label={t('examsT.sheet.dateLabel')}
           options={[
             { key: NO_DATE, label: t('examsT.noDate') },
+            ...(exam?.date && !days.includes(exam.date) ? [exam.date] : []).map(d => ({ key: d, label: ltr(formatDay(d, language, 'medium')) })),
             ...days.map(d => ({ key: d, label: ltr(formatDay(d, language, 'medium')) })),
           ]}
           value={date}
@@ -213,21 +235,23 @@ export function CreateExamSheet({ visible, onClose, onCreated }: CreateExamSheet
           testID="createExam.date"
         />
         <PdfField
-          label={t('examsT.sheet.paperLabel')}
+          label={t(exam ? 'examsT.sheet.paperRequired' : 'examsT.sheet.paperLabel')}
           prompt={t('examsT.sheet.paperPrompt')}
           purpose="examPaper"
           file={paper}
           onChange={setPaper}
+          error={errors.paper}
           disabled={create.isPending}
           uploading={create.isPending && !!paper}
           testID="createExam.paper"
         />
         <PdfField
-          label={t('examsT.sheet.keyLabel')}
+          label={t(exam ? 'examsT.sheet.keyRequired' : 'examsT.sheet.keyLabel')}
           prompt={t('examsT.sheet.keyPrompt')}
           purpose="answerKey"
           file={answerKey}
           onChange={setAnswerKey}
+          error={errors.key}
           disabled={create.isPending}
           uploading={create.isPending && !!answerKey}
           testID="createExam.key"
