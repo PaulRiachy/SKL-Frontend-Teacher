@@ -12,6 +12,8 @@ import {
   type ParamListBase,
   type RouteProp,
 } from '@react-navigation/native';
+import { useFeatureAvailable } from '@skl/shared/api/availability';
+import { endpoints } from '@skl/shared/api/endpoints';
 import { errorMessageKey } from '@skl/shared/api/errors';
 import type { TeacherExamDetail } from '@skl/shared/api/types/exams';
 import { KeyValueCard } from '@skl/shared/components/data-display/KeyValueCard';
@@ -41,6 +43,8 @@ export function ExamDetailScreen() {
   const { language } = useLanguage();
   const toast = useToast();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
+  // #78 Grading needs submissions and auto-grade, which the backend does not have (API-DRIFT §2b): no entry then.
+  const canGrade = useFeatureAvailable(endpoints.exams.submissions, endpoints.exams.autoGrade);
   const route = useRoute<RouteProp<{ detail: ExamRouteParams }, 'detail'>>();
   const examId = route.params?.examId;
   const query = useTeacherExam(examId);
@@ -123,6 +127,9 @@ export function ExamDetailScreen() {
       );
     }
     if (e.status === 'published') {
+      if (!canGrade) {
+        return null;
+      }
       return (
         <Button
           label={t('examsT.detail.gradeSubmissions')}

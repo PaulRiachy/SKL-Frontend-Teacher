@@ -19,7 +19,10 @@ import type {
   ClassSignatureItem,
 } from '@skl/shared/api/types/agenda';
 import { ListGroup } from '@skl/shared/components/data-display/ListGroup';
+import { useFeatureAvailable } from '@skl/shared/api/availability';
+import { endpoints } from '@skl/shared/api/endpoints';
 import { EmptyState } from '@skl/shared/components/feedback/EmptyState';
+import { NotAvailableState } from '@skl/shared/components/feedback/NotAvailableState';
 import { ErrorState } from '@skl/shared/components/feedback/ErrorState';
 import { Skeleton } from '@skl/shared/components/feedback/Skeleton';
 import { WeekStrip } from '@skl/shared/components/inputs/WeekStrip';
@@ -74,6 +77,7 @@ export function ClassAgendaScreen() {
   const [reminded, setReminded] = useState<Set<string>>(() => new Set());
 
   const week = weekOf(selected).start;
+  const agendaAvailable = useFeatureAvailable(endpoints.agenda.forClass);
   const agenda = useClassAgenda(classId, week);
   const remind = useRemindUnsigned(classId ?? '');
   const classes = useTeacherClasses('all');
@@ -150,6 +154,27 @@ export function ClassAgendaScreen() {
           testID="classAgenda.missing"
         />
       </Screen>
+    );
+  }
+
+  // Live build, endpoint missing (API-DRIFT §2a): no week to show, but "Add entry" (#63) still works.
+  if (!agendaAvailable) {
+    return (
+      <>
+        <Screen testID="classAgenda" header={header}>
+          <NotAvailableState testID="classAgenda.unavailable" />
+        </Screen>
+        <AddEntrySheet
+          visible={!!adding}
+          classId={classId}
+          group={group}
+          classCourseId={route.params?.classCourseId}
+          date={selected}
+          entries={[]}
+          period={adding?.period}
+          onClose={() => setAdding(null)}
+        />
+      </>
     );
   }
 

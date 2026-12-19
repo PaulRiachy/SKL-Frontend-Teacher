@@ -8,6 +8,8 @@ import React, { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useNavigation, useRoute, type NavigationProp, type ParamListBase, type RouteProp } from '@react-navigation/native';
+import { useFeatureAvailable } from '@skl/shared/api/availability';
+import { endpoints } from '@skl/shared/api/endpoints';
 import { errorMessageKey, isAppError } from '@skl/shared/api/errors';
 import type { AssessmentDetail, AssessmentScore } from '@skl/shared/api/types/grades';
 import { ScorePill, scoreLabel } from '@skl/shared/components/domain/ScorePill';
@@ -54,6 +56,8 @@ export function AssessmentDetailScreen() {
   const exporter = useExportAssessment();
 
   const [editing, setEditing] = useState(false);
+  // Edit and delete both live in the edit sheet; the backend has neither endpoint yet (API-DRIFT §2a).
+  const canEdit = useFeatureAvailable(endpoints.gradebook.updateAssessment, endpoints.gradebook.deleteAssessment);
   const [row, setRow] = useState<AssessmentScore | null>(null);
 
   const subtitleText = a
@@ -68,7 +72,7 @@ export function AssessmentDetailScreen() {
     subtitle: subtitleText && language === 'ar' ? isoParts(subtitleText, true) : subtitleText,
     leading: 'back' as const,
     actions:
-      a && !locked
+      a && !locked && canEdit
         ? [{ icon: 'pencil' as const, onPress: () => setEditing(true), accessibilityLabel: t('gradebook.detail.edit'), testID: 'assessment.edit' }]
         : [],
   };

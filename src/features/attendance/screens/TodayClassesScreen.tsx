@@ -5,8 +5,11 @@
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigation, useRoute, type NavigationProp, type ParamListBase, type RouteProp } from '@react-navigation/native';
+import { useFeatureAvailable } from '@skl/shared/api/availability';
+import { endpoints } from '@skl/shared/api/endpoints';
 import type { TeacherHome } from '@skl/shared/api/types/home';
 import { ListGroup } from '@skl/shared/components/data-display/ListGroup';
+import { NotAvailableState } from '@skl/shared/components/feedback/NotAvailableState';
 import { Screen } from '@skl/shared/components/layout/Screen';
 import { SubjectAvatar } from '@skl/shared/components/primitives/SubjectAvatar';
 import { useTeacherHome } from '@skl/shared/features/home/api';
@@ -21,6 +24,7 @@ export function TodayClassesScreen() {
   const { language } = useLanguage();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const route = useRoute<RouteProp<{ root: Partial<RollCallRouteParams> | undefined }, 'root'>>();
+  const available = useFeatureAvailable(endpoints.home.teacher);
   const home = useTeacherHome();
   const classes = useTeacherClasses('today');
   const ltr = (s: string) => (language === 'ar' ? isoLTR(s) : s);
@@ -32,6 +36,15 @@ export function TodayClassesScreen() {
       navigation.setParams({ classId: undefined, period: undefined, date: undefined });
     }
   }, [forwardTo, navigation, route.params]);
+
+  // Today's classes come with the teacher Home, which the backend does not have yet (API-DRIFT §2a).
+  if (!available) {
+    return (
+      <Screen testID="todayClasses" header={{ title: t('rollCall.pickTitle'), subtitle: t('rollCall.pickSubtitle') }}>
+        <NotAvailableState testID="todayClasses.unavailable" />
+      </Screen>
+    );
+  }
 
   return (
     <Screen
