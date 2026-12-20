@@ -8,10 +8,10 @@
  *
  * @type {Detox.DetoxConfig}
  */
-const gradle = arch =>
+const gradle = (arch, envFile = '.env.mock') =>
   // '.\gradlew.bat': cmd may not search the current folder (NoDefaultCurrentDirectoryInExePath).
   // ':app:' only: a root assembleAndroidTest also builds every library's own androidTest (keychain's fails).
-  'cd android && set ENVFILE=.env.mock&& .\\gradlew.bat :app:assembleDebug :app:assembleAndroidTest ' +
+  `cd android && set ENVFILE=${envFile}&& .\\gradlew.bat :app:assembleDebug :app:assembleAndroidTest ` +
   `-DtestBuildType=debug -PreactNativeArchitectures=${arch}`;
 
 const path = require('path');
@@ -45,6 +45,12 @@ module.exports = {
       ...stagedApk,
       build: `${gradle('x86_64')} && cd .. && node scripts/detox-stage-apks.js`,
     },
+    // C50: the same APK with `.env.hybrid` (live teacher entries on the local backend). Overwrites the mock APKs.
+    'android.debug.emu.hybrid': {
+      type: 'android.apk',
+      ...stagedApk,
+      build: `${gradle('x86_64', '.env.hybrid')} && cd .. && node scripts/detox-stage-apks.js`,
+    },
     'android.debug.phone': {
       type: 'android.apk',
       ...stagedApk,
@@ -63,6 +69,7 @@ module.exports = {
     // `npm.cmd run e2e:build`, then `node scripts/detox-stage-apks.js`, then
     // `$env:DETOX_EMU='emulator-5554'; npx.cmd detox test -c android.emu.running`.
     'android.emu.running': { device: 'runningEmulator', app: 'android.debug.emu.staged' },
+    'android.emu.running.hybrid': { device: 'runningEmulator', app: 'android.debug.emu.hybrid' },
   },
   behavior: {
     // e2e files import { by, device, element, expect } from 'detox' (no globals: Jest's expect stays intact).

@@ -26,6 +26,7 @@ import { PickerError, pickAttachment, type PickKind } from '@skl/shared/services
 import { useTheme } from '@skl/shared/theme';
 import { addSchoolDays, beirutDay, formatDay, weekdayIndex } from '@skl/shared/utils/dates';
 import { haptics } from '@skl/shared/utils/haptics';
+import { categoryForNewMaterial } from '../classMaterial';
 
 const KINDS: MaterialKind[] = ['boardPhoto', 'pdf', 'slides', 'video', 'link'];
 const SECTIONS: MaterialSection[] = ['lesson', 'revision', 'textbook'];
@@ -162,6 +163,7 @@ export function PostMaterialSheet({ visible, classId, subtitle, group, onClose }
         date: date ?? days[0] ?? beirutDay(now),
         period: Number(period),
         section,
+        ...categoryForNewMaterial(section),
         kind,
         title: name,
         ...(isLink ? { url: link } : { file: file ?? undefined }),

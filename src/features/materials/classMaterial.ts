@@ -1,6 +1,6 @@
 // A teacher's class material as the student-side `MaterialItem` (C35), so the shared MaterialRow, LinkSheet and
 // viewer helpers work as they are. `isNew` is false: "new" is per viewer and a teacher has none.
-import type { ClassMaterial, MaterialItem } from '@skl/shared/api/types/materials';
+import type { ClassMaterial, MaterialCategory, MaterialItem, MaterialSection } from '@skl/shared/api/types/materials';
 
 export function toMaterialItem(m: ClassMaterial): MaterialItem {
   return {
@@ -16,6 +16,11 @@ export function toMaterialItem(m: ClassMaterial): MaterialItem {
     url: m.url,
     isNew: false,
   };
+}
+
+/** The backend answers 500 to a revision post with no category (C50, seen live): a revision item is a study resource. Other sections need none. */
+export function categoryForNewMaterial(section: MaterialSection): { category: MaterialCategory } | Record<string, never> {
+  return section === 'revision' ? { category: 'studyResource' } : {};
 }
 
 export interface LessonShelf {

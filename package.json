@@ -27,6 +27,8 @@
     "apk:mock": "cd android && set ENVFILE=.env.mock&& .\\gradlew.bat :app:assembleRelease -PreactNativeArchitectures=arm64-v8a",
     "e2e:build": "detox build -c android.emu.debug",
     "e2e:android": "detox test -c android.emu.debug",
+    "e2e:build:live": "detox build -c android.emu.running.hybrid",
+    "e2e:live": "detox test -c android.emu.running.hybrid e2e/live.e2e.ts",
     "e2e:build:phone": "detox build -c android.att.debug",
     "e2e:phone": "detox test -c android.att.debug"
   },

@@ -20,6 +20,7 @@ import { isoLTR } from '@skl/shared/i18n/isoLTR';
 import { openDrawerKey } from '@skl/shared/navigation/openDrawerKey';
 import { useTheme } from '@skl/shared/theme';
 import { haptics } from '@skl/shared/utils/haptics';
+import { useExamClassId } from '../examClass';
 import type { ExamRouteParams } from '../routes';
 
 export function ExamGradingScreen() {
@@ -31,6 +32,7 @@ export function ExamGradingScreen() {
   const route = useRoute<RouteProp<{ grading: ExamRouteParams }, 'grading'>>();
   const examId = route.params?.examId;
   const query = useTeacherExam(examId);
+  const examClassId = useExamClassId(query.data);
   const submissions = useExamSubmissions(examId);
   const autoGrade = useAutoGradeExam(examId ?? '');
 
@@ -96,7 +98,7 @@ export function ExamGradingScreen() {
           <Button
             label={t('examsT.grading.openGradebook')}
             icon="chart-column"
-            onPress={() => openDrawerKey(navigation, 'gradebook', { classId: e.classId })}
+            onPress={() => openDrawerKey(navigation, 'gradebook', { classId: examClassId })}
             testID="examGrading.gradebook"
           />
         </View>

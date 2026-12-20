@@ -34,6 +34,7 @@ import { useTheme } from '@skl/shared/theme';
 import { formatDay } from '@skl/shared/utils/dates';
 import { haptics } from '@skl/shared/utils/haptics';
 import { CreateExamSheet } from '../components/CreateExamSheet';
+import { useExamClassId } from '../examClass';
 import { EXAM_GRADING_ROUTE, type ExamRouteParams } from '../routes';
 import { EXAM_STATUS_TONE } from './ExamsScreen';
 
@@ -48,6 +49,7 @@ export function ExamDetailScreen() {
   const route = useRoute<RouteProp<{ detail: ExamRouteParams }, 'detail'>>();
   const examId = route.params?.examId;
   const query = useTeacherExam(examId);
+  const examClassId = useExamClassId(query.data);
   const [editing, setEditing] = useState(false);
   const publish = usePublishExam(examId ?? '');
   const ltr = (s: string) => (language === 'ar' ? isoLTR(s) : s);
@@ -149,7 +151,7 @@ export function ExamDetailScreen() {
         icon="chart-column"
         variant="secondary"
         onPress={() =>
-          openDrawerKey(navigation, 'gradebook', { classId: e.classId })
+          openDrawerKey(navigation, 'gradebook', { classId: examClassId })
         }
         testID="examDetail.results"
       />

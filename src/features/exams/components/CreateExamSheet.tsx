@@ -89,7 +89,7 @@ export function CreateExamSheet({ visible, onClose, onCreated, exam }: CreateExa
     if (opened) {
       setTitle(exam?.title ?? '');
       setClassId(
-        (exam ? classes.data?.classes.find(c => c.classId === exam.classId)?.classCourseId : undefined) ?? classes.data?.classes[0]?.classCourseId ?? null,
+        (exam ? (exam.classCourseId ?? classes.data?.classes.find(c => c.classId === exam.classId)?.classCourseId) : undefined) ?? classes.data?.classes[0]?.classCourseId ?? null,
       );
       setType(exam?.type ?? 'mcq');
       setQuestions(String(exam?.questionCount ?? 10));
