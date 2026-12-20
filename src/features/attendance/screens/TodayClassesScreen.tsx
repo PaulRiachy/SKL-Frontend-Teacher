@@ -62,7 +62,7 @@ export function TodayClassesScreen() {
           rows={h.todaysClasses.map(c => {
             const code = classes.data?.classes.find(r => r.classId === c.classId)?.subjectCode;
             const name = t('home.teacher.classLine', { subject: c.subject, group: ltr(c.group) });
-            const meta = t('home.teacher.classMeta', { room: ltr(c.room), time: ltr(formatTime(c.time)), period: ltr(c.period) });
+            const meta = t('home.teacher.classMeta', { room: ltr(c.room ?? '–'), time: ltr(formatTime(c.time)), period: ltr(c.period) });
             return {
               key: `${c.classId}-${c.period}`,
               testID: `todayClasses.${c.classId}.${c.period}`,

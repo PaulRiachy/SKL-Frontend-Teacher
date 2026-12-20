@@ -62,7 +62,12 @@ export function SignatureSheet({
     remind.mutate(
       { date, studentIds: [item.studentId] },
       {
-        onSuccess: () => {
+        onSuccess: res => {
+          if (res.queuedCount === 0) {
+            toast.show({ tone: 'info', message: t('errors.NOTHING_TO_REMIND') });
+            onClose();
+            return;
+          }
           haptics.light();
           toast.show({
             tone: 'success',

@@ -1,4 +1,4 @@
-// The live exam detail names its class only through `classCourseId` (C50); the mock also sends `classId`.
+// The live exam detail sends `classId` since C56 (before, only `classCourseId`, C50); the fallback stays for old servers.
 import type { TeacherClassRow } from '@skl/shared/api/types/teacherClasses';
 import { useTeacherClasses } from '@skl/shared/features/teacherClasses/api';
 

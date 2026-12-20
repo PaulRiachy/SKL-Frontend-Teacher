@@ -183,6 +183,10 @@ export function ClassAgendaScreen() {
       { date },
       {
         onSuccess: res => {
+          if (res.queuedCount === 0) {
+            toast.show({ tone: 'info', message: t('errors.NOTHING_TO_REMIND') });
+            return;
+          }
           haptics.light();
           setReminded(prev => new Set(prev).add(date));
           toast.show({

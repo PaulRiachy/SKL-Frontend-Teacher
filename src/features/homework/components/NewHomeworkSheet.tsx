@@ -35,7 +35,6 @@ const INSTRUCTIONS_MAX = 500;
 
 export interface NewHomeworkSheetProps {
   visible: boolean;
-  classId: string;
   /** The teacher's courses in this class (one per subject, C43). More than one adds a Subject dropdown. */
   courses: TeacherClassRow[];
   /** The course the teacher came from: the Subject dropdown starts on it. */
@@ -64,7 +63,7 @@ export function nextSchoolDays(now: Date, count: number): string[] {
   return out;
 }
 
-export function NewHomeworkSheet({ visible, classId, courses, courseId, subtitle, group, onClose }: NewHomeworkSheetProps) {
+export function NewHomeworkSheet({ visible, courses, courseId, subtitle, group, onClose }: NewHomeworkSheetProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   const { language } = useLanguage();
@@ -138,16 +137,16 @@ export function NewHomeworkSheet({ visible, classId, courses, courseId, subtitle
     if (!(maxMark >= 1) || maxMark > HOMEWORK_MAX_MARK_CAP) {
       next.maxMark = t('homeworkReview.sheet.maxInvalid');
     }
-    if (!chosen?.subjectId) {
+    if (!chosen?.classCourseId) {
       next.subject = t('homeworkReview.sheet.subject');
     }
     setErrors(next);
-    if (Object.keys(next).length || !due || !chosen?.subjectId) {
+    if (Object.keys(next).length || !due || !chosen?.classCourseId) {
       haptics.error();
       return;
     }
     create.mutate(
-      { classId, subjectId: chosen.subjectId, title: name, instructions: instructions.trim(), dueDate: due, maxMark, files },
+      { classCourseId: chosen.classCourseId, title: name, instructions: instructions.trim(), dueDate: due, maxMark, files },
       {
         onSuccess: () => {
           haptics.light();
@@ -157,9 +156,9 @@ export function NewHomeworkSheet({ visible, classId, courses, courseId, subtitle
         onError: e => {
           haptics.error();
           const fields = isAppError(e) && e.status === 422 ? e.errors : undefined;
-          if (fields && (fields.title || fields.dueDate || fields.maxMark || fields.subjectId)) {
+          if (fields && (fields.title || fields.dueDate || fields.maxMark || fields.classCourseId)) {
             setErrors({
-              subject: fields.subjectId?.[0],
+              subject: fields.classCourseId?.[0],
               title: fields.title?.[0],
               dueDate: fields.dueDate?.[0],
               maxMark: fields.maxMark?.[0],

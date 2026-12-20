@@ -181,8 +181,7 @@ export function LogLessonSheet({
     if (addHomework && homework.trim()) {
       try {
         await createHomework.mutateAsync({
-          classId,
-          subjectId: hwCourse?.subjectId ?? '',
+          classCourseId: hwCourse?.classCourseId ?? '',
           title: homework.trim(),
           instructions: chapter.trim(),
           dueDate: nextSchoolDays(now, HOMEWORK_DUE_IN)[HOMEWORK_DUE_IN - 1],

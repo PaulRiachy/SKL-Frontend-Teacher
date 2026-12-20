@@ -59,8 +59,8 @@ export function ClassHomeworkScreen() {
     navigation.navigate(HOMEWORK_DETAIL_ROUTE[stack], params);
   };
 
-  // Live builds: the backend does not send `subjectId` to teachers yet (Q3, ADR-052), so creating is switched off.
-  const creationOff = apiMode() !== 'mock' && !row?.subjectId;
+  // Creating needs the course row's classCourseId (always sent); off only if the row is missing.
+  const creationOff = apiMode() !== 'mock' && !row?.classCourseId;
   const newButton = creationOff ? (
     <View testID="classHomework.liveOff" accessibilityLabel={t('homeworkReview.liveOff')} accessible>
       <Text variant="caption" color="textMuted" align="center">
@@ -114,7 +114,6 @@ export function ClassHomeworkScreen() {
       </Screen>
       <NewHomeworkSheet
         visible={composing}
-        classId={classId}
         courses={courses}
         courseId={row?.classCourseId}
         subtitle={subtitle ?? ''}
