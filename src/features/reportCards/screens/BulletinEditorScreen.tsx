@@ -121,7 +121,8 @@ function BulletinForm({ card, courseSubjectId }: { card: ReportCard; courseSubje
     return <EmptyState icon="file-text" title={t('reportCardsTeacher.missingTitle')} message={t('reportCardsTeacher.missingBody')} testID="bulletin.missing" />;
   }
 
-  const locked = editable.length === 0;
+  // A submitted or approved (released) card is frozen even though the backend still lists editable subjects on it.
+  const locked = editable.length === 0 || status === 'submitted' || status === 'approved';
   const busy = update.isPending || submit.isPending;
   const firstName = card.student.fullName.split(' ')[0];
   const set = (patch: Partial<Form>) => {
