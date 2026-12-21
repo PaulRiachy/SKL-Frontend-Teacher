@@ -187,6 +187,7 @@ export function HomeworkDetailScreen() {
                         )
                       }
                       testID={`homeworkDetail.attachment.${f.fileId}`}
+                      style={[styles.link, { minHeight: theme.layout.minTouch }]}
                     >
                       <Text variant="bodySmall" weight={700} color="accent">
                         {f.name}
@@ -257,4 +258,5 @@ export function HomeworkDetailScreen() {
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'flex-start' },
   grow: { flex: 1 },
+  link: { justifyContent: 'center' },
 });
